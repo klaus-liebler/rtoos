@@ -12,6 +12,7 @@ sheet gets a new revision.
 | STM32H742/743/750/753 | ES0392 | Rev 16 (October 2026) |
 | STM32G431/441 | ES0431 | Rev 10 |
 | STM32F101/102/103 x8/xB (medium density) | ES096 | Rev 15 (March 2022) |
+| STM32F405/407/415/417 | ES0182 | Rev 19 |
 
 The PDFs are not in the repository (ST's download pages).
 
@@ -29,13 +30,15 @@ The PDFs are not in the repository (ST's download pages).
 | AXI SRAM read data corruption | H743 rev. Y (2.2.10) | `port/stm32h743/.../chip.hpp` `apply_errata()` | On REV_ID 0x1003: AXI_TARG7_FN_MOD.READ_ISS_OVERRIDE (as ST's SystemInit); called first in `board::init()` |
 | SRAM write error after a reset at a critical instant | G431 (ES0431 2.2.6) | `port/cortex_m/src/startup.cpp`, `port/stm32g431/src/errata.cpp` | The reset vector reads SRAM1, SRAM2 and CCM SRAM before the first write (naked entry, no stack) |
 | DMA: disable failure when GIF is cleared in the cycle of a transfer error | G431 (ES0431 2.3.1) | `port/stm32g431/.../dma.hpp` | The ISR clears TCIF/HTIF/TEIF only; GIF only with the channel disabled |
-| I2C: analog filter locks BUSY, master mode cannot start | F103 (ES096 2.8.7) | `port/stm32f103/.../i2c.hpp` `recover_bus()` | ST's sequence: PE off, SCL/SDA as GPIO open-drain - both high, SDA low, SCL low, SCL high, SDA high, every level read back - alternate function again, SWRST, PE on. Before it up to nine SCL clocks while a slave holds SDA low. Run when a transfer finds BUSY set and after every failed transfer. Host test `F1I2c.*` (timing); the sequence itself runs in Renode only as far as the STM32F1_I2C model goes |
-| I2C: misplaced STOP | F103 (ES096 2.8.4) | `port/stm32f103/.../i2c.hpp` | SB not set within the timeout after START, or BERR while START is set: the transfer fails and the recovery (with SWRST) runs |
-| I2C: events managed before the current byte / wrong data read | F103 (ES096 2.8.1, 2.8.2) | `port/stm32f103/.../i2c.hpp` `receive()` | ST's workaround 2: PRIMASK masks interrupts in the critical windows of the 1-byte (EV6_3), 2-byte (EV6_1, BTF) and N-byte (BTF, N-2, STOP, N-1) closing sequences - a few microseconds |
-| I2C: tSU;STA of a repeated start violated at 88-100 kHz | F103 (ES096 2.8.5) | `port/stm32f103/.../i2c.hpp` | `static_assert`: standard mode at most 88 kHz (write_read uses a repeated start); fast mode is unaffected |
+| I2C: analog filter locks BUSY, master mode cannot start | F103 (ES096 2.8.7) | `port/stm32/.../i2c_v1.hpp` `recover_bus()` | ST's sequence: PE off, SCL/SDA as GPIO open-drain - both high, SDA low, SCL low, SCL high, SDA high, every level read back - alternate function again, SWRST, PE on. Before it up to nine SCL clocks while a slave holds SDA low. Run when a transfer finds BUSY set and after every failed transfer. Host test `F1I2c.*` (timing); the sequence itself runs in Renode only as far as the STM32F1_I2C model goes |
+| I2C: misplaced STOP | F103 (ES096 2.8.4), F407 (ES0182 2.10.3) | `port/stm32/.../i2c_v1.hpp` | SB not set within the timeout after START, or BERR while START is set: the transfer fails and the recovery (with SWRST) runs |
+| I2C: events managed before the current byte / wrong data read | F103 (ES096 2.8.1, 2.8.2) | `port/stm32/.../i2c_v1.hpp` `receive()` | ST's workaround 2: PRIMASK masks interrupts in the critical windows of the 1-byte (EV6_3), 2-byte (EV6_1, BTF) and N-byte (BTF, N-2, STOP, N-1) closing sequences - a few microseconds |
+| I2C: tSU;STA of a repeated start violated at 88-100 kHz | F103 (ES096 2.8.5), F407 (ES0182 2.10.4) | `port/stm32/.../i2c_v1.hpp` | `static_assert`: standard mode at most 88 kHz (write_read uses a repeated start); fast mode is unaffected |
 | Flash read after WFI with prefetch and 2 wait states | F103 (ES096 2.2.1) | `port/stm32f103/.../clocks.hpp` | `configure_clocks()` keeps RCC_AHBENR.FLITFEN set: the kernel's idle thread sleeps with WFI |
 | DMA: disable failure when GIF is cleared in the cycle of a transfer error | F103 (ES096 2.4.1) | `port/stm32f103/.../dma.hpp` | As on the G4: the ISR clears TCIF/HTIF/TEIF only; GIF only with the channel disabled. 2.4.2: only 32-bit register accesses |
-| IWDG RVU/PVU not cleared at low APB clock | F103 (ES096 2.7.1, 2.7.2) | `port/stm32f103/.../iwdg.hpp` | `static_assert`: PCLK1 at least twice the fastest LSI (120 kHz) |
+| IWDG RVU/PVU not cleared at low APB clock | F103 (ES096 2.7.1, 2.7.2), F407 (ES0182 2.8.3, 2.8.4) | `port/stm32/.../iwdg.hpp` | `static_assert`: PCLK1 at least twice the fastest LSI (F103 60 kHz, F407 47 kHz: `IwdgHw::lsi_max_hz`) |
+| I2C: spurious bus error in master mode | F407 (ES0182 2.10.1) | `port/stm32/.../i2c_v1.hpp` | `I2cHw::berr_is_spurious` (F407 only): BERR is cleared and the transfer goes on; it ends by NACK, STOP, lost arbitration or timeout. On the F103 a BERR stays a failure (2.8.4) |
+| Delay after an RCC peripheral clock enable | F407 (ES0182 2.2.13) | `port/stm32/.../rcc.hpp` `enable()` | ST's third workaround: the enable register is read back before the first peripheral access |
 | Cortex-M4 776924: VDIV/VSQRT with very short ISRs | G431 (ES0431 2.1.2) | `port/cortex_m/.../core.hpp`, `port/cortex_m4` | No lazy FP stacking on the Cortex-M4 (LSPEN = 0): rtoos cannot know that every application ISR has more than two instructions. Cost: 17 words more stacked when an FP thread is interrupted |
 
 ## Checked: not applicable, or covered as the code is
@@ -52,6 +55,16 @@ The PDFs are not in the repository (ST's download pages).
   with latest compiler releases* (2.2.9): revisions Z and B (2008) only - newer silicon (Y, X, 1,
   2, 3) runs GCC 16 code; a board with a Z/B part is not supported. Stop/Standby/WFE, RTC, LSE,
   ADC injection, USB, SPI/I2S errata: no driver uses those.
+
+- **STM32F407 (ES0182)**: *ART prefetch queue* (2.2.1): revision A only (2011); `flash::set_latency()`
+  sets PRFTEN, which a revision A ignores - the sensact HS08 has revision 2. *Cortex-M4* (2.1.1-2.1.3):
+  as for the G431 below (LSPEN = 0). *bxCAN time-triggered mode* (2.13.1): TTCM stays 0. *IWDG RVU/PVU
+  in Stop* (2.8.1, 2.8.2): no Stop mode. *I2C tVD;DAT* (2.10.5): target mode with NOSTRETCH only - the
+  driver is a master. *I2C rise time with a 5 V bus* (2.10.6): a board matter (VDD_I2C at most
+  (VDD + 0.3) / 0.7 V). *SMBus* (2.10.2): not used. *Slowing down APB during DMA* (2.2.11): the clock
+  tree is set once at start. *MPU attribute of RTC/IWDG* (2.2.12): the port sets no MPU region over
+  them. USART (2.11.x: CTS, RTS, smartcard, break, idle detection), SPI/I2S, timers, RTC, FSMC, SDIO,
+  ADC/DAC, OTG, Ethernet, Stop/Standby, BOR/RDP option bytes: no driver uses those.
 
 - **Cortex-M4 752770, interrupted loads to SP** (G431 2.1.1): only `LDR SP, ...`; the M4 port sets
   SP by `msr psp/msp`, the compiler never emits it.

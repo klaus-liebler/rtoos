@@ -1,0 +1,17 @@
+:name: STM32F407 (bare chip)
+:description: rtoos firmware on an STM32F407xE, console USART1. Set $bin to the ELF to run.
+
+$name?="stm32f407"
+$bin?=@build/arm-f407/apps/stm32f407/f407_selftest.elf
+
+using sysbus
+include $ORIGIN/STM32F4_FLASH.cs
+mach create $name
+machine LoadPlatformDescription $ORIGIN/stm32f407.repl
+
+macro reset
+"""
+    sysbus LoadELF $bin
+    cpu VectorTableOffset 0x08000000
+"""
+runMacro $reset

@@ -36,6 +36,7 @@ PLATFORMS = {
     "stm32g431": ("stm32g431", "stm32g431.resc", "usart1"),
     "stm32h743": ("stm32h743", "stm32h743.resc", "usart3"),
     "stm32f103": ("stm32f103", "stm32f103.resc", "usart1"),
+    "stm32f407": ("stm32f407", "stm32f407.resc", "usart1"),  # Renode only so far (no QEMU machine)
     "fcu_rev3": ("stm32h743", "fcu_rev3.resc", "usart3"),  # Renode only: the FCU revision 3 board
 }
 

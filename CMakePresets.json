@@ -125,6 +125,17 @@
     }
 ,
     {
+      "name": "arm-f407",
+      "inherits": "arm-base",
+      "displayName": "STM32F407 firmware for the emulators (Renode; no QEMU machine yet) + emulator tests",
+      "binaryDir": "${sourceDir}/build/arm-f407",
+      "cacheVariables": {
+        "RTOS_CHIP": "stm32f407",
+        "RTOS_RENODE": "C:/opt/renode/renode.exe"
+      }
+    }
+,
+    {
       "name": "arm-h743",
       "inherits": "arm-base",
       "displayName": "STM32H743 firmware for the emulators (QEMU, Renode) + emulator tests",
@@ -178,6 +189,10 @@
     {
       "name": "arm-f103",
       "configurePreset": "arm-f103"
+    },
+    {
+      "name": "arm-f407",
+      "configurePreset": "arm-f407"
     }
   ],
   "testPresets": [
@@ -226,6 +241,13 @@
     {
       "name": "arm-f103",
       "configurePreset": "arm-f103",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "arm-f407",
+      "configurePreset": "arm-f407",
       "output": {
         "outputOnFailure": true
       }

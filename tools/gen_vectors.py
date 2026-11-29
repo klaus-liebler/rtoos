@@ -3,6 +3,7 @@
 """Generate a chip's complete vector table.
 
 Usage: python tools/gen_vectors.py STM32H563.svd > port/stm32h563/src/vectors.cpp
+       python tools/gen_vectors.py STM32F407.svd > port/stm32f407/src/vectors.cpp
        python tools/gen_vectors.py stm32g431xx.h > port/stm32g431/src/vectors.cpp
        python tools/gen_vectors.py stm32h743xx.h > port/stm32h743/src/vectors.cpp
        python tools/gen_vectors.py stm32f103xb.h > port/stm32f103/src/vectors.cpp
@@ -15,6 +16,8 @@ STM32H743: from the IRQn_Type of ST's CMSIS device header as well
 (https://github.com/STMicroelectronics/cmsis_device_h7, Include/stm32h743xx.h).
 STM32F103xB: from the IRQn_Type of ST's CMSIS device header
 (https://github.com/STMicroelectronics/cmsis_device_f1, Include/stm32f103xb.h).
+STM32F407: from ST's SVD as shipped with STM32CubeProgrammer (SVD/STM32F407.svd); 82 maskable
+interrupt lines (RM0090 12.1.3), Cortex-M4 exceptions.
 A header gives the number of interrupt lines too: the highest IRQn + 1 (G431: FMAC_IRQn = 101,
 H743: WAKEUP_PIN_IRQn = 149, F103xB: USBWakeUp_IRQn = 42).
 """
@@ -67,6 +70,13 @@ def main() -> None:
     if source.suffix == ".h":
         names = header_names(source)
         irq_count, core = max(names) + 1, CORE_M4
+    elif source.name.upper().startswith("STM32F407"):
+        names = {}
+        for peripheral in ET.parse(source).getroot().iter("peripheral"):
+            for irq in peripheral.findall("interrupt"):
+                names.setdefault(int(irq.findtext("value")), irq.findtext("name"))
+        names.setdefault(4, "FLASH")  # missing in the SVD; RM0090 Table 62: position 4 = FLASH
+        irq_count, core = 82, CORE_M4  # RM0090 12.1.3: 82 maskable interrupt channels
     else:
         names, irq_count, core = svd_names(source), IRQ_COUNT, CORE
 

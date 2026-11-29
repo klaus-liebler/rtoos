@@ -6,6 +6,7 @@
     python tools/gen_pin_functions.py "<STM32CubeMX>/db/mcu" g4 > port/stm32g431/include/rtos/port/stm32g4/pin_functions.hpp
     python tools/gen_pin_functions.py "<STM32CubeMX>/db/mcu" h7 > port/stm32h743/include/rtos/port/stm32h7/pin_functions.hpp
     python tools/gen_pin_functions.py "<STM32CubeMX>/db/mcu" f1 > port/stm32f103/include/rtos/port/stm32f1/pin_functions.hpp
+    python tools/gen_pin_functions.py "<STM32CubeMX>/db/mcu" f4 > port/stm32f407/include/rtos/port/stm32f4/pin_functions.hpp
 
 Sources (STM32CubeMX database, the data behind ST's open pin data):
   <part>.xml                 the pins of a package and their signals
@@ -59,6 +60,12 @@ CHIPS = {
             ("LQFP80", "STM32G431M(6-8-B)Tx"),
             ("LQFP100", "STM32G431V(6-8-B)Tx"),
         ],
+    },
+    "f4": {
+        "ns": "stm32f4",
+        # the F407's GPIO IP version in STM32F407V(E-G)Tx.xml: STM32F417_gpio_v1_0
+        "modes": "IP/GPIO-STM32F417_gpio_v1_0_Modes.xml",
+        "packages": [("LQFP100", "STM32F407V(E-G)Tx")],
     },
     "f1": {
         "ns": "stm32f1",
