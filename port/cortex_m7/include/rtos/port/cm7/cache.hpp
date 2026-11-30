@@ -2,7 +2,8 @@
 //
 // Cortex-M7 L1 caches: enable, and the maintenance a DMA buffer in cacheable memory needs.
 // Registers, bits and sequences: ARM CMSIS 5.9.0 core_cm7.h and cachel1_armv7.h
-// (SCB_EnableICache, SCB_EnableDCache, SCB_CleanDCache_by_Addr, SCB_InvalidateDCache_by_Addr).
+// (SCB_EnableICache, SCB_EnableDCache, SCB_DisableICache, SCB_DisableDCache, SCB_CleanDCache_by_Addr,
+// SCB_InvalidateDCache_by_Addr).
 //
 //   cache::enable_icache();
 //   cache::enable_dcache();
@@ -29,6 +30,7 @@ using DCIMVAC = cortex_m::Reg<0xE000'EF5C>;   // D-cache invalidate by address t
 using DCISW = cortex_m::Reg<0xE000'EF60>;     // D-cache invalidate by set/way
 using DCCMVAC = cortex_m::Reg<0xE000'EF68>;   // D-cache clean by address to PoC
 using DCCIMVAC = cortex_m::Reg<0xE000'EF70>;  // D-cache clean and invalidate by address to PoC
+using DCCISW = cortex_m::Reg<0xE000'EF74>;    // D-cache clean and invalidate by set/way
 inline constexpr std::uint32_t ccr_dc = 1u << 16, ccr_ic = 1u << 17;
 inline constexpr std::uint32_t ccsidr_sets_pos = 13, ccsidr_sets_msk = 0x7FFFu;
 inline constexpr std::uint32_t ccsidr_ways_pos = 3, ccsidr_ways_msk = 0x3FFu;
@@ -75,6 +77,33 @@ inline void enable_dcache() noexcept {
     } while (sets-- != 0);
     __asm volatile("dsb" ::: "memory");
     scb::CCR::set(scb::ccr_dc);
+    barrier();
+}
+
+/// Disable the instruction cache and invalidate it (measurements without caches).
+inline void disable_icache() noexcept {
+    barrier();
+    scb::CCR::clear(scb::ccr_ic);
+    scb::ICIALLU::write(0);
+    barrier();
+}
+
+/// Disable the data cache, then clean and invalidate every line by set/way, so memory holds
+/// everything the CPU wrote through the cache (SCB_DisableDCache).
+inline void disable_dcache() noexcept {
+    scb::CSSELR::write(0);
+    __asm volatile("dsb" ::: "memory");
+    scb::CCR::clear(scb::ccr_dc);
+    __asm volatile("dsb" ::: "memory");
+    const std::uint32_t ccsidr = scb::CCSIDR::read();
+    std::uint32_t sets = (ccsidr >> scb::ccsidr_sets_pos) & scb::ccsidr_sets_msk;
+    do {
+        std::uint32_t ways = (ccsidr >> scb::ccsidr_ways_pos) & scb::ccsidr_ways_msk;
+        do {
+            scb::DCCISW::write(((sets << scb::dcisw_set_pos) & scb::dcisw_set_msk) |
+                               ((ways << scb::dcisw_way_pos) & scb::dcisw_way_msk));
+        } while (ways-- != 0);
+    } while (sets-- != 0);
     barrier();
 }
 

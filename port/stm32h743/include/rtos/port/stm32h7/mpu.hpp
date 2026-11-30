@@ -8,8 +8,8 @@
 //                               (write-through, writable) lets a flash driver program
 //   R1 DTCM 128 KB            : RW, XN (not cached anyway: tightly coupled)
 //   R2 AXI SRAM 512 KB        : RW, XN, write-back read/write allocate (.data, .bss)
-//   R3 SRAM1 + SRAM2 256 KB   : RW, XN, NON-cacheable, shareable: the DMA region (.dma_buffer)
-//   R4 AXI SRAM first 32 KB   : RW, XN, NON-cacheable, shareable: SDMMC1's buffers (.sdmmc_buffer)
+//   R3 SRAM1 + SRAM2 256 KB   : RW, XN, NON-cacheable, not shareable: the DMA region (.dma_buffer)
+//   R4 AXI SRAM first 32 KB   : RW, XN, NON-cacheable, not shareable: SDMMC1's buffers (.sdmmc_buffer)
 //   Peripherals, the rest     : privileged default map (Device memory)
 //
 // The default map would make SRAM1/2 write-back cacheable: R3 is what keeps the CPU and the
@@ -22,6 +22,12 @@
 // buffers - a FileXMedia with its sector cache and bounce sector - go to R4:
 //
 //   RTOS_SDMMC_BUFFER rtos::storage::FileXMedia<rtos::storage::SdCard<Host>> volume{card};
+//
+// Not shareable: on the Cortex-M7, LDREX/STREX to shareable memory go out as exclusive bus
+// transactions, which the D2 SRAMs (AHB behind the AXI bridge) answer with a bus fault - the
+// lock-free packet pool (BlockPool) faulted at its first allocation on a NUCLEO-H743ZI. Not
+// shareable, the core's local monitor serves them. Without the D-cache in these regions the
+// shareability changes nothing for the DMA masters.
 //
 // The flash data area (rtos_add_firmware(... FLASH_DATA_START ...), littlefs) is writable: keep
 // it 256 KB aligned, or the eighth it shares with the image becomes writable too.
@@ -49,10 +55,10 @@ inline constexpr Region dtcm{.base = dtcm_base, .bytes = dtcm_bytes, .memory = M
 inline constexpr Region axi_sram{.base = axi_sram_base, .bytes = axi_sram_bytes, .memory = Memory::NormalWriteBack};
 /// SRAM1 + SRAM2 (stm32h7xx: 128 KB each, contiguous); SRAM3 above it stays default.
 inline constexpr Region dma{.base = sram1_base, .bytes = 256 * 1024, .memory = Memory::NormalNonCacheable,
-                            .shareable = true};
+                            .shareable = false};
 /// SDMMC1's window at the start of the AXI SRAM (above R2: the higher region number wins).
 inline constexpr Region sdmmc{.base = sdmmc_buffer_base, .bytes = sdmmc_buffer_bytes,
-                              .memory = Memory::NormalNonCacheable, .shareable = true};
+                              .memory = Memory::NormalNonCacheable, .shareable = false};
 }  // namespace mpu_regions
 
 extern "C" std::uint32_t rtos_flash_data_start;  // linker script: the end of the flash without a data area

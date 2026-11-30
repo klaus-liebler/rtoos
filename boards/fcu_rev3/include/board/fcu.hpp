@@ -30,10 +30,22 @@ namespace board {
 
 /// HSE 25 MHz / 5 = 5 MHz reference, x 160 = 800 MHz VCO; P / 2 = 400 MHz CPU, Q / 8 = 100 MHz;
 /// HCLK = CPU / 2, every APB / 2 (the clocks.hpp defaults). Checked at compile time.
+/// RTOS_FCU_REV3_ON_NUCLEO (CMake option): the same clocks from HSI 64 MHz / 4 x 50 on a
+/// NUCLEO-H743ZI(2), whose HSE is the ST-LINK's MCO. Its console (USART3 PD8/PD9 on the ST-LINK
+/// VCP), LED PE1 (LD2), the other RMII pins and the PHY (LAN8742A, address 0, REFCLKO) are the
+/// revision 3 ones; Ethernet TX_EN/TXD0 are PG11/PG13 (needs RTOS_STM32H743_PACKAGE=LQFP144).
+/// For measurements on that board only.
+#if RTOS_FCU_REV3_ON_NUCLEO
+inline constexpr rtos::port::stm32h7::rcc::ClockTree clocks{
+    .pll1 = {.source = rtos::port::stm32h7::rcc::PllSource::Hsi, .input_hz = 64'000'000, .m = 4, .n = 50, .p = 2,
+             .q = 8},
+    .hsi48 = true};
+#else
 inline constexpr rtos::port::stm32h7::rcc::ClockTree clocks{
     .pll1 = {.source = rtos::port::stm32h7::rcc::PllSource::Hse, .input_hz = 25'000'000, .m = 5, .n = 160, .p = 2,
              .q = 8},
     .hsi48 = true};
+#endif
 inline constexpr std::uint32_t sysclk_hz = clocks.cpu_hz();  ///< the core clock (SysTick, DWT)
 inline constexpr std::uint32_t pll1_q_hz = clocks.pll1_q_hz();
 static_assert(sysclk_hz == 400'000'000 && pll1_q_hz == 100'000'000 && clocks.hclk_hz() == 200'000'000);
@@ -70,8 +82,13 @@ inline constexpr std::array ethernet{
     gpio::alternate({gpio::GpioPort::A, 7}, gpio::Signal::ETH_CRS_DV, gpio::Speed::VeryHigh),
     gpio::alternate({gpio::GpioPort::C, 4}, gpio::Signal::ETH_RXD0, gpio::Speed::VeryHigh),
     gpio::alternate({gpio::GpioPort::C, 5}, gpio::Signal::ETH_RXD1, gpio::Speed::VeryHigh),
+#if RTOS_FCU_REV3_ON_NUCLEO  // NUCLEO-H743ZI(2), UM2407: TX_EN PG11, TXD0 PG13 (LQFP144)
+    gpio::alternate({gpio::GpioPort::G, 11}, gpio::Signal::ETH_TX_EN, gpio::Speed::VeryHigh),
+    gpio::alternate({gpio::GpioPort::G, 13}, gpio::Signal::ETH_TXD0, gpio::Speed::VeryHigh),
+#else
     gpio::alternate({gpio::GpioPort::B, 11}, gpio::Signal::ETH_TX_EN, gpio::Speed::VeryHigh),
     gpio::alternate({gpio::GpioPort::B, 12}, gpio::Signal::ETH_TXD0, gpio::Speed::VeryHigh),
+#endif
     gpio::alternate({gpio::GpioPort::B, 13}, gpio::Signal::ETH_TXD1, gpio::Speed::VeryHigh),
     gpio::output(phy_reset, /*initial_high*/ false),
 };

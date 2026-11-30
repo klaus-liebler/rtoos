@@ -24,6 +24,11 @@ extern void (*__init_array_start[])();
 extern void (*__init_array_end[])();
 int main();
 
+/// Chip hook: what must run before the start-up writes RAM, e.g. clocks of RAM blocks that are
+/// off after reset (STM32H743: the D2 SRAMs of .dma_buffer). Peripheral register writes only.
+/// Default: nothing; a chip defines it in its vector-table objects.
+[[gnu::weak]] void rtos_chip_early_init() noexcept {}
+
 /// Board hook for pin-level fixes that cannot wait for main(): runs first after reset, before
 /// .data is copied, .bss is zeroed and constructors run. Peripheral register writes only - no
 /// globals, no FPU. Default: nothing; a board overrides it.
@@ -51,6 +56,7 @@ int main();
 }
 
 [[noreturn]] void rtos_reset_body() noexcept {
+    rtos_chip_early_init();
     board_early_init();
 
 #if defined(__ARM_FP)

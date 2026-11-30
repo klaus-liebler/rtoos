@@ -9,3 +9,6 @@ if(NOT RTOS_FCU_REVISION STREQUAL "3")
     message(FATAL_ERROR "RTOS_FCU_REVISION must be 3 for the STM32H743 (is ${RTOS_FCU_REVISION}); revisions 1/2 are STM32H563")
 endif()
 target_compile_definitions(rtos_board_fcu PUBLIC RTOS_FCU_REVISION=${RTOS_FCU_REVISION})
+# Measurements on a NUCLEO-H743ZI(2) (performance_comparisons): PLL1 from HSI instead of the crystal.
+option(RTOS_FCU_REV3_ON_NUCLEO "Run the revision 3 package on a NUCLEO-H743ZI(2) (HSI clock)" OFF)
+target_compile_definitions(rtos_board_fcu PUBLIC RTOS_FCU_REV3_ON_NUCLEO=$<BOOL:${RTOS_FCU_REV3_ON_NUCLEO}>)

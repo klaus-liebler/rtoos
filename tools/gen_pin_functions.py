@@ -42,7 +42,8 @@ CHIPS = {
         "ns": "stm32h7",
         # the H743's GPIO IP version in STM32H743VITx.xml: STM32H747_gpio_v1_0
         "modes": "IP/GPIO-STM32H747_gpio_v1_0_Modes.xml",
-        "packages": [("LQFP100", "STM32H743VITx")],
+        # LQFP100: the FCU revision 3 (STM32H743VIT6); LQFP144: the NUCLEO-H743ZI(2) (STM32H743ZIT6)
+        "packages": [("LQFP100", "STM32H743VITx"), ("LQFP144", "STM32H743ZITx")],
     },
     "g4": {
         "ns": "stm32g4",

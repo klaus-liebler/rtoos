@@ -288,6 +288,15 @@ TEST(Cm7Mpu, RegionEncodings) {
                   mpu::valid(h7::mpu_regions::axi_sram) && mpu::valid(h7::mpu_regions::dma));
 }
 
+// Regression (NUCLEO-H743ZI): the DMA regions were shareable. On the Cortex-M7 a shareable
+// region turns LDREX/STREX into exclusive bus transactions, which the D2 SRAMs answer with a bus
+// fault: the lock-free packet pool faulted at its first allocation. The emulators accept them.
+TEST(Cm7Mpu, DmaRegionsAreNotShareableForExclusiveAccesses) {
+    EXPECT_FALSE(h7::mpu_regions::dma.shareable);
+    EXPECT_FALSE(h7::mpu_regions::sdmmc.shareable);
+    EXPECT_EQ(rtos::port::cm7::mpu::rasr(h7::mpu_regions::dma) & (1u << 18), 0u) << "RASR.S";
+}
+
 TEST(Cm7Mpu, FlashDataAreaStaysWritable) {
     namespace mpu = rtos::port::cm7::mpu;
     constexpr auto flash = h7::mpu_regions::flash;  // 2 MB: eighths of 256 KB
