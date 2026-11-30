@@ -36,6 +36,17 @@ struct DefaultConfig {
     static constexpr Tick initial_tick = 0;
 };
 
+/// C::run_statistics if the config has one, else true: per-thread run_count and run_cycles,
+/// updated on every context switch (a task monitor reads them). false saves that work.
+template <class C>
+constexpr bool run_statistics_of() noexcept {
+    if constexpr (requires { C::run_statistics; }) {
+        return C::run_statistics;
+    } else {
+        return true;
+    }
+}
+
 /// C::initial_tick if the config has one, else 0.
 template <class C>
 constexpr Tick initial_tick_of() noexcept {

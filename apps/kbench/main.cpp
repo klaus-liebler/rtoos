@@ -38,9 +38,13 @@
 
 namespace {
 
+#ifndef RTOS_KBENCH_RUN_STATISTICS
+#define RTOS_KBENCH_RUN_STATISTICS 1  // performance_comparisons builds a variant without (lean)
+#endif
 struct Config : rtos::DefaultConfig {
     static constexpr std::size_t max_threads = 10;
     static constexpr std::size_t notify_slots = 1;
+    static constexpr bool run_statistics = RTOS_KBENCH_RUN_STATISTICS;
 };
 using Port = rtos::port::cm33::Cm33Port;
 using Kernel = rtos::Kernel<Port, Config>;

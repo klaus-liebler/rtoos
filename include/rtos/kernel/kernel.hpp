@@ -224,9 +224,11 @@ public:
         run_pending_work();
         current_ = &pick();
         current_->slice_left = current_->time_slice;
-        ++current_->run_count;
-        if constexpr (CycleCountingPort<Port>) {
-            switched_in_cycles_ = Port::cycle_count();
+        if constexpr (run_statistics) {
+            ++current_->run_count;
+            if constexpr (CycleCountingPort<Port>) {
+                switched_in_cycles_ = Port::cycle_count();
+            }
         }
         return *current_;
     }
@@ -248,8 +250,10 @@ public:
         // spill done by the switch code itself is not covered by PSPLIM).
         contract_assert(reinterpret_cast<std::uintptr_t>(sp) >= prev->stack_limit);
 
-        run_pending_work();
-        Thread& next = pick();
+        if (wake_requests_pending() || deferred_.load(std::memory_order_relaxed) != nullptr) {
+            run_pending_work();  // a post after these loads pends PendSV again: nothing is lost
+        }
+        Thread& next = select();
         if (&next != prev) {
             // Running thread with an active threshold loses the CPU without yielding:
             // remember it so it is resumed before threads it would have blocked.
@@ -262,12 +266,14 @@ public:
                 forget_preempted(next);
             }
             next.slice_left = next.time_slice;
-            if constexpr (CycleCountingPort<Port>) {
-                const std::uint32_t now = Port::cycle_count();
-                prev->run_cycles += now - switched_in_cycles_;
-                switched_in_cycles_ = now;
+            if constexpr (run_statistics) {
+                if constexpr (CycleCountingPort<Port>) {
+                    const std::uint32_t now = Port::cycle_count();
+                    prev->run_cycles += now - switched_in_cycles_;
+                    switched_in_cycles_ = now;
+                }
+                ++next.run_count;
             }
-            ++next.run_count;
             current_ = &next;
             ++context_switches_;
         }
@@ -313,8 +319,14 @@ public:
     void yield() noexcept {
         contract_assert(!Port::in_isr());
         Lock lock;
-        if (ready_.is_front(*current_)) {
-            ready_.rotate(current_->priority);
+        Thread& self = *current_;
+        // The running thread is the front of its level unless a time slice already rotated
+        // it; a peer behind it gets the CPU. Without a peer there is nothing to yield to: a
+        // more urgent thread would already run (or is pending, then reschedule() sees it).
+        if (ready_.is_front(self) && ready_.has_peers(self)) {
+            ready_.rotate(self.priority);
+            Port::request_context_switch();
+            return;
         }
         reschedule();
     }
@@ -545,6 +557,7 @@ public:
 
 private:
     static constexpr std::size_t wake_words = (Cfg::max_threads + 1 + 31) / 32;
+    static constexpr bool run_statistics = run_statistics_of<Cfg>();
 
     void register_thread(Thread& t, const ThreadParams& p) noexcept {
         contract_assert(p.entry != nullptr);
@@ -582,9 +595,12 @@ private:
         return true;
     }
 
-    /// Selection rule. Pure: no side effects, so tick()/notify paths can use it to
-    /// decide whether a switch is necessary at all.
-    [[nodiscard]] Thread& pick() const noexcept {
+    /// pick() inlined into the context switch, its one hot caller.
+    [[nodiscard, gnu::always_inline]] Thread& select() const noexcept { return pick_rule(); }
+    [[nodiscard]] Thread& pick() const noexcept { return pick_rule(); }
+
+    /// Selection rule. Pure: no side effects.
+    [[nodiscard, gnu::always_inline]] Thread& pick_rule() const noexcept {
         contract_assert(!ready_.empty());  // idle is always ready
         const unsigned top = ready_.highest();
 
@@ -676,6 +692,15 @@ private:
         } while (!deferred_.compare_exchange_weak(head, &work, std::memory_order_release,
                                                   std::memory_order_relaxed));
         Port::request_context_switch();
+    }
+
+    [[nodiscard]] bool wake_requests_pending() const noexcept {
+        for (const auto& w : wake_requests_) {
+            if (w.load(std::memory_order_relaxed) != 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /// Lock-free requests posted since the last scheduling point (lock held).
