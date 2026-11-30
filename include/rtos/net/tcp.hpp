@@ -4,9 +4,10 @@
 //
 // Zero copy
 //   * Received in-order payload stays in its PacketBuffer and is queued on the
-//     connection; read() copies out of it.
-//   * Sent segments are built in place (payload written after the stack's
-//     headroom, headers prepended) and stay referenced in the connection's
+//     connection; read() copies out of it, peek()/consume() pass it on without a copy.
+//   * Sent segments are built in place (allocate() + send(); write() copies into such
+//     segments): payload written after the stack's headroom, headers prepended. They
+//     stay referenced in the connection's
 //     retransmission ring until acknowledged; retransmission re-sends the same
 //     buffer (header fields refreshed once the driver has released it).
 //
@@ -117,6 +118,39 @@ public:
     [[nodiscard]] std::size_t readable() const noexcept { return rx_bytes_; }
     /// Peer has closed its direction and all its data has been read.
     [[nodiscard]] bool eof() const noexcept { return fin_received_ && rx_bytes_ == 0; }
+
+    /// Zero-copy receive: the received bytes of the oldest segment, in its packet buffer (empty:
+    /// nothing to read). Valid until the next consume(), read() or call into the stack; do not
+    /// keep it across service() - a held buffer is one the receive path is missing. For data that
+    /// is only passed on (discard, a download to storage); parsers that want a contiguous stream
+    /// use read().
+    [[nodiscard]] std::span<const std::byte> peek() const noexcept {
+        if (rx_head_ == nullptr) {
+            return {};
+        }
+        const PacketBuffer& b = *rx_head_;
+        return {b.data(), b.size()};
+    }
+
+    /// Mark `n` received bytes as read without copying them (n <= readable(); it may span
+    /// several segments). Frees the buffers it empties and opens the window like read().
+    void consume(std::size_t n) noexcept {
+        contract_assert(n <= rx_bytes_);
+        std::size_t left = n;
+        while (left != 0 && rx_head_ != nullptr) {
+            PacketBuffer& b = *rx_head_;
+            const std::size_t k = std::min(left, b.size());
+            b.pull_front(k);
+            left -= k;
+            if (b.size() == 0) {
+                drop_rx_head();
+            }
+        }
+        rx_bytes_ -= n;
+        if (n != 0) {
+            window_update_pending_ = true;
+        }
+    }
 
     /// Copy up to out.size() received bytes. Returns the number copied.
     std::size_t read(std::span<std::byte> out) noexcept {

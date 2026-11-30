@@ -45,6 +45,7 @@ A **service** is anything with `void service() noexcept` and `std::uint32_t next
 
 - `PacketPool<N>` holds all frames of all interfaces. It lives in the non-cacheable DMA region (`RTOS_DMA_BUFFER`).
 - Every transmit buffer comes from `Stack::allocate()` with 64 bytes of headroom. Ethernet, IPv4 and TCP need 54 bytes. Each layer only moves the start of the data forward (`push_front`) and writes its header there.
+- TCP passes data without copies inside the stack. `read()`/`write()` copy once at the application boundary, so the application never holds pool buffers (the budget below stays a static check) and parsers see a contiguous stream. Data that is only passed on can skip that copy: `peek()` shows the oldest received segment in its buffer and `consume(n)` releases it (valid until the next call into the stack; never hold it across `service()`), and `allocate()` + `send()` build a segment in place.
 - Budget: the RX ring keeps its buffers, a receive reserve is for receiving only, and every TCP connection must be able to send at least one segment. The examples check this with a `static_assert`.
 
 ## HTTPS and WebSocket

@@ -158,6 +158,7 @@ struct EchoServer {
     rtos::net::TcpCloseReason reason{};
     bool echo = true;
     bool close_on_eof = true;
+    bool read_on_receive = true;  ///< false: the test takes the data itself (peek/consume)
 
     TcpConnectionBase* connection = nullptr;
 
@@ -169,6 +170,9 @@ struct EchoServer {
     static void on_received(void* self, TcpConnectionBase& base) noexcept {
         auto& s = *static_cast<EchoServer*>(self);
         auto& c = static_cast<TestStack::TcpConnection&>(base);
+        if (!s.read_on_receive) {
+            return;
+        }
         std::array<std::byte, 2048> buf{};
         const std::size_t n = c.read(buf);
         s.received.append(reinterpret_cast<const char*>(buf.data()), n);
@@ -504,6 +508,39 @@ TEST_F(TcpTest, EchoesDataAndClosesGracefully) {
     EXPECT_EQ(server.closed, 1);
     EXPECT_EQ(server.reason, TcpCloseReason::Normal);
     EXPECT_EQ(stack.tcp().active_connections(), 0u);
+}
+
+// Zero-copy receive: peek() shows the oldest segment in its buffer, consume() takes bytes across
+// segment boundaries, frees the emptied buffers and reopens the window like read().
+TEST_F(TcpTest, PeekAndConsumeTakeDataWithoutCopying) {
+    server.read_on_receive = false;
+    connect();
+    const std::size_t free_before = pool.available();
+    deliver(tcp(peer_port, port, peer_seq, iss + 1, tcp_flag::ack | tcp_flag::psh, "hello"));
+    peer_seq += 5;
+    deliver(tcp(peer_port, port, peer_seq, iss + 1, tcp_flag::ack | tcp_flag::psh, "world"));
+    peer_seq += 5;
+    (void)sent();
+    auto& c = *server.connection;
+    EXPECT_EQ(c.readable(), 10u);
+    EXPECT_EQ(pool.available(), free_before - 2) << "both segments stay in their buffers";
+    auto first = c.peek();
+    EXPECT_EQ(std::string_view(reinterpret_cast<const char*>(first.data()), first.size()), "hello");
+
+    c.consume(7);  // all of "hello" and "wo"
+    EXPECT_EQ(c.readable(), 3u);
+    EXPECT_EQ(pool.available(), free_before - 1) << "the emptied buffer is back in the pool";
+    auto rest = c.peek();
+    EXPECT_EQ(std::string_view(reinterpret_cast<const char*>(rest.data()), rest.size()), "rld");
+
+    c.consume(3);
+    EXPECT_EQ(c.readable(), 0u);
+    EXPECT_TRUE(c.peek().empty());
+    EXPECT_EQ(pool.available(), free_before);
+    poll();  // the window update for the consumed bytes
+    const auto f = sent();
+    ASSERT_FALSE(f.empty());
+    EXPECT_EQ(f.back().ack(), peer_seq);
 }
 
 TEST_F(TcpTest, FinWait2TimesOutWhenPeerNeverCloses) {
