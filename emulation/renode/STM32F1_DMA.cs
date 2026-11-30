@@ -9,7 +9,7 @@
 //
 // Why an own model: Renode's STM32G0DMA (the F1 register layout) moves the whole block as soon as
 // a channel is enabled instead of one data item per peripheral request, and counts the block in
-// bytes instead of data items (a block of 121 half words throws). rtoos feeds timers item by item
+// bytes instead of data items (a block of 121 half words throws). rto5s feeds timers item by item
 // (WS2812 bits into CCR1 per update event), so the model does what the hardware does:
 //   * ISR (GIF, TCIF, HTIF, TEIF per channel), IFCR (write 1 to clear; CGIFx clears all four),
 //     per channel CCR (EN, TCIE, HTIE, TEIE, DIR, CIRC, PINC, MINC, PSIZE, MSIZE, PL, MEM2MEM),

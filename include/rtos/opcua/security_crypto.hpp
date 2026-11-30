@@ -2,7 +2,7 @@
 // Cryptographic primitives for SecurityPolicy#Basic256Sha256 (Part 6 6.7.3/6.7.5): RSASSA-
 // PKCS1-v1_5 signing/verification with SHA-256, RSAES-OAEP with SHA-1, HMAC-SHA256, and the
 // P_SHA256 key-derivation function (the same HMAC-SHA256-based PRF construction as TLS's PRF,
-// RFC 5246 5.). rtoos: built on wolfCrypt (formerly NetX Crypto), with its own static memory
+// RFC 5246 5.). rto5s: built on wolfCrypt (formerly NetX Crypto), with its own static memory
 // pool (InitCrypto) - no heap.
 //
 // Client certificates are verified against the trusted CA (SetTrustedCa): signature chain via

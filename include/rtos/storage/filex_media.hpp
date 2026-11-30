@@ -81,7 +81,7 @@ public:
 
     /// Create a FAT file system over the whole device, no partition table. FileX picks FAT12,
     /// 16 or 32 by the cluster count (FAT32 from 65525 clusters on).
-    UINT format_fat(const char* label = "RTOOS", std::uint32_t sectors_per_cluster = 8) noexcept {
+    UINT format_fat(const char* label = "RTO5S", std::uint32_t sectors_per_cluster = 8) noexcept {
         if (!buffers_reachable()) {
             return FX_IO_ERROR;
         }

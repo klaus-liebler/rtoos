@@ -116,7 +116,7 @@ def main() -> int:
         # (the BPB fields that count - the type string at 54/82 is informational and FileX leaves it blank)
         check(data[0] in (0xEB, 0xE9) and int.from_bytes(data[11:13], "little") == 512 and data[16] == 2
               and data[510:512] == b"\x55\xAA", "FAT boot sector: jump, 512 bytes per sector, 2 FATs, 55 AA")
-        check(b"rtoos on the Factory Control Unit\n" in data, "hello.txt's content is on the card")
+        check(b"rto5s on the Factory Control Unit\n" in data, "hello.txt's content is on the card")
         check(pattern(20_000, 3)[:4096] in data, "logs/data.bin's content is on the card")
         check(m is not None and "fs: FAT" in console and "read back" in console, "firmware read both files back")
 

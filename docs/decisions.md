@@ -1,10 +1,10 @@
 # Design decisions
 
-Decisions in rtoos are made from measurements. This page records the ones that are not obvious from the code.
+Decisions in rto5s are made from measurements. This page records the ones that are not obvious from the code.
 
 ## Zero-copy TLS record layer: measured and rejected
 
-For a while rtoos had its own TLS 1.3 record layer. After the handshake it took over the keys from wolfSSL, encrypted directly into the packet buffers and decrypted in the receive buffer. To pay off, it had to save more than the copies cost. [apps/bench](../apps/bench/main.cpp) (`fcu_bench`) measures exactly this: it produces the same ChaCha20-Poly1305 record once without and once with the copies of the wolfSSL path. The crypto is identical in both cases; wolfSSL's own record handling is not included.
+For a while rto5s had its own TLS 1.3 record layer. After the handshake it took over the keys from wolfSSL, encrypted directly into the packet buffers and decrypted in the receive buffer. To pay off, it had to save more than the copies cost. [apps/bench](../apps/bench/main.cpp) (`fcu_bench`) measures exactly this: it produces the same ChaCha20-Poly1305 record once without and once with the copies of the wolfSSL path. The crypto is identical in both cases; wolfSSL's own record handling is not included.
 
 ```
 python emulation/run.py qemu build/arm/apps/fcu_bench.elf --timeout 30

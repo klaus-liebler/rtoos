@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: MIT
  *
  * lwIP configuration of the on-the-wire comparison (net/net_bench_lwip.cpp): the counterpart of
- * net_bench_rtoos.cpp - IPv4, ARP, ICMP, UDP, TCP with the windows of rtoos' defaults (4
+ * net_bench_rto5s.cpp - IPv4, ARP, ICMP, UDP, TCP with the windows of rto5s' defaults (4
  * segments of 1460 bytes each way), static address, NO_SYS raw API, no statistics, no asserts
- * (their messages), software checksums like rtoos.
+ * (their messages), software checksums like rto5s.
  */
 #ifndef LWIPOPTS_H
 #define LWIPOPTS_H
@@ -39,7 +39,7 @@
 #define PBUF_POOL_BUFSIZE               1536
 #define TCP_MSS                         1460
 #ifndef PERFCMP_TCP_SEGMENTS
-#define PERFCMP_TCP_SEGMENTS            4   /* the rtoos default (tcp_rx/tx_segments) */
+#define PERFCMP_TCP_SEGMENTS            4   /* the rto5s default (tcp_rx/tx_segments) */
 #endif
 #define TCP_WND                         (PERFCMP_TCP_SEGMENTS * TCP_MSS)
 #define TCP_SND_BUF                     (PERFCMP_TCP_SEGMENTS * TCP_MSS)

@@ -332,7 +332,7 @@ def opcua_connect(certs: Path, identity: str | None = None, mode: str = "Sign"):
     from asyncua.sync import Client
 
     client = Client(OPCUA_URL, timeout=10)
-    client.application_uri = "urn:rtoos:test-client"
+    client.application_uri = "urn:rto5s:test-client"
     if identity is not None:
         client.set_security_string(f"Basic256Sha256,{mode},{certs / (identity + '.der')},"
                                    f"{certs / (identity + '.key.der')},{certs / 'opcua.der'}")
@@ -569,7 +569,7 @@ def main() -> int:
             buf += chunk
         s.close()
         head, _, body = buf.partition(b"\r\n\r\n")
-        expected_hash = hashlib.pbkdf2_hmac("sha256", password, b"rtoos-net-test", 1000).hex()
+        expected_hash = hashlib.pbkdf2_hmac("sha256", password, b"rto5s-net-test", 1000).hex()
         m = re.search(rb'"hash":"([0-9a-f]{64})","cycles":(\d+),"steps":(\d+)', body)
         check("POST /api/pbkdf2: PBKDF2 in background steps = hashlib",
               head.startswith(b"HTTP/1.1 200") and b"Cache-Control: no-store" in head and m is not None
@@ -828,13 +828,13 @@ def main() -> int:
         # its own connect line is logged after the history: proves both
         ssh_ok, ssh_out, ssh_code = ssh_terminal(certs / "ssh_client.key.pem", "log terminal: log connected")
         check("SSH log terminal: boot log and live lines over OpenSSH",
-              ssh_ok and f"rtoos net - {MCU}" in ssh_out, ssh_out.strip()[-160:])
+              ssh_ok and f"rto5s net - {MCU}" in ssh_out, ssh_out.strip()[-160:])
         check("SSH log terminal: 'q' ends the session", ssh_code is not None, f"client exit {ssh_code}")
-        rogue_key = Path(os.environ.get("TEMP", "/tmp")) / "rtoos_rogue_ed25519"
+        rogue_key = Path(os.environ.get("TEMP", "/tmp")) / "rto5s_rogue_ed25519"
         for f in (rogue_key, rogue_key.with_suffix(".pub")):
             f.unlink(missing_ok=True)
         subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(rogue_key)], check=True)
-        rogue_ok, rogue_out, _ = ssh_terminal(rogue_key, f"rtoos net - {MCU}", 20)
+        rogue_ok, rogue_out, _ = ssh_terminal(rogue_key, f"rto5s net - {MCU}", 20)
         check("SSH log terminal: a key that is not authorized is refused",
               not rogue_ok and "Permission denied" in rogue_out, rogue_out.strip()[-120:])
         steps = [line for line in console.lines if "longest step" in line]

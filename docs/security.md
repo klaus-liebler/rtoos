@@ -30,9 +30,9 @@ The CA key never leaves its location: openssl reads it in place, and only `ca.cr
 
 ### Device certificates
 
-Products usually issue device certificates with their own build or provisioning tool and pass the directory to the firmware with `--embed-dir`. rtoos needs nothing else.
+Products usually issue device certificates with their own build or provisioning tool and pass the directory to the firmware with `--embed-dir`. rto5s needs nothing else.
 
-The rtoos default is [tools/make_certs.py](../tools/make_certs.py), which the examples use through the CMake function `rtos_certificates()`:
+The rto5s default is [tools/make_certs.py](../tools/make_certs.py), which the examples use through the CMake function `rtos_certificates()`:
 
 ```cmake
 rtos_certificates(my_certs DIR ${CMAKE_SOURCE_DIR}/certs
@@ -48,7 +48,7 @@ Certificate directories contain unencrypted development keys: keep them out of v
 
 ```
 certutil -user -addstore Root certs\ca.crt
-certutil -user -delstore Root "rtoos FCU development CA"     # remove again
+certutil -user -delstore Root "rto5s FCU development CA"     # remove again
 ```
 
 curl on Windows needs `--ssl-no-revoke` (Schannel), because the CA publishes no revocation list.

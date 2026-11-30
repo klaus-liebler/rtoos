@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MIT */
-/* FileX configuration for rtoos (FX_INCLUDE_USER_DEFINE_FILE). */
+/* FileX configuration for rto5s (FX_INCLUDE_USER_DEFINE_FILE). */
 #ifndef FX_USER_H
 #define FX_USER_H
 

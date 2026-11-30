@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: MIT
  *
  * lwIP configuration of the IP stack comparison (performance_comparisons/net): the feature set
- * of net_footprint_rtoos.cpp - one Ethernet interface, ARP, IPv4, ICMP, UDP, TCP (4 connections,
- * 1 listener, MSS 1460), DHCP client with address conflict detection (rtoos probes every address,
- * RFC 5227), DNS, IGMP + mDNS responder, SNTP. NO_SYS raw API (rtoos: one network thread, no
+ * of net_footprint_rto5s.cpp - one Ethernet interface, ARP, IPv4, ICMP, UDP, TCP (4 connections,
+ * 1 listener, MSS 1460), DHCP client with address conflict detection (rto5s probes every address,
+ * RFC 5227), DNS, IGMP + mDNS responder, SNTP. NO_SYS raw API (rto5s: one network thread, no
  * locks), 16 pool buffers of 1536 bytes, no statistics, no debug output, no IP fragmentation
- * (rtoos neither reassembles nor fragments).
+ * (rto5s neither reassembles nor fragments).
  */
 #ifndef LWIPOPTS_H
 #define LWIPOPTS_H
@@ -37,7 +37,7 @@
 #define LWIP_NETIF_HOSTNAME             1
 
 #define MEM_ALIGNMENT                   4
-#define MEM_SIZE                        (6 * 1024)   /* TCP transmit data (rtoos: from the pool) */
+#define MEM_SIZE                        (6 * 1024)   /* TCP transmit data (rto5s: from the pool) */
 #define MEMP_NUM_PBUF                   8
 #define MEMP_NUM_UDP_PCB                5           /* DHCP, DNS, mDNS, SNTP, echo */
 #define MEMP_NUM_TCP_PCB                4

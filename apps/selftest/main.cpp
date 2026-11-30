@@ -398,7 +398,7 @@ void spare_irq(unsigned index) noexcept {
 
 int main() {
     target::init();
-    target::print("\nrtoos selftest - ");
+    target::print("\nrto5s selftest - ");
     target::print(target::name);
     target::print("\n");
     target::Port::configure(target::sysclk_hz, 1000);

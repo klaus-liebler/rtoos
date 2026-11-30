@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
 // STM32F405/407 flash interface (RM0090 Rev 22 chapter 3 "Embedded flash memory interface"), the
-// parts rtoos uses, for Renode. Compiled at run time by stm32f407.resc (and the boards' .resc):
+// parts rto5s uses, for Renode. Compiled at run time by stm32f407.resc (and the boards' .resc):
 //   flash_controller: MTD.STM32F4_FLASH @ sysbus 0x40023C00
 //       flashBase: 0x08000000
 //

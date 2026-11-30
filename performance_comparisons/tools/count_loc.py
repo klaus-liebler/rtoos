@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Lines of code of rtoos components and of the projects they are modeled after.
+"""Lines of code of rto5s components and of the projects they are modeled after.
 
     python performance_comparisons/tools/count_loc.py [--src build/perfcmp_src]
 
 Counts physical source lines that are neither blank nor comment-only (// and /* */, the same
 rule for every project), per component and project. The file sets are listed below; they take
-the parts of each reference that do what the rtoos component does (e.g. the FreeRTOS kernel
+the parts of each reference that do what the rto5s component does (e.g. the FreeRTOS kernel
 without software timers, event groups and stream buffers; open62541's server without client,
 PubSub, JSON/XML and the generated namespace 0; lwIP without IPv6, sockets and PPP).
 """
@@ -46,7 +46,7 @@ def main() -> None:
     net = ["address", "bytes", "checksum", "dhcp", "dns", "dns_resolver", "driver", "interface", "mdns", "packet",
            "service", "sntp", "stack", "tcp", "tcp_server"]
     sets = [
-        ("Kernel + Cortex-M7 port", "rtoos", ROOT,
+        ("Kernel + Cortex-M7 port", "rto5s", ROOT,
          ["include/rtos/kernel/*.hpp", "include/rtos/sync/*.hpp", "include/rtos/config.hpp", "include/rtos/rtos.hpp",
           "port/cortex_m/include/rtos/port/cortex_m/core.hpp", "port/cortex_m/src/*.cpp",
           "port/cortex_m4/include/**/*.hpp", "port/cortex_m4/src/*.cpp", "port/cortex_m7/include/rtos/port/cm7/port.hpp"],
@@ -55,7 +55,7 @@ def main() -> None:
          ["tasks.c", "queue.c", "list.c", "include/FreeRTOS.h", "include/task.h", "include/queue.h", "include/semphr.h",
           "include/list.h", "include/portable.h", "include/projdefs.h", "include/stack_macros.h",
           "portable/GCC/ARM_CM4F/port.c", "portable/GCC/ARM_CM4F/portmacro.h"], None),
-        ("OPC UA server (binary, sessions, view, attributes, subscriptions)", "rtoos", ROOT,
+        ("OPC UA server (binary, sessions, view, attributes, subscriptions)", "rto5s", ROOT,
          ["include/rtos/opcua/*.hpp", "src/opcua/*.cpp", "src/opcua/*.hpp", "include/rtos/net/opcua_server.hpp"], None),
         ("OPC UA server (binary, sessions, view, attributes, subscriptions)", "open62541", s / "open62541",
          ["src/server/*.c", "src/server/*.h", "src/ua_securechannel.c", "src/ua_securechannel.h",
@@ -65,14 +65,14 @@ def main() -> None:
           "plugins/ua_config_default.c", "plugins/ua_accesscontrol_default.c",
           "plugins/crypto/ua_securitypolicy_none.c", "arch/common/*.c", "arch/common/*.h"],
          r"pubsub|_json|_xml|rbac|_http|_ws\.c|reverse|discovery|auditing|ns0_diagnostics"),
-        ("IP stack (ARP, IPv4, ICMP, UDP, TCP, DHCP, DNS, mDNS, SNTP)", "rtoos", ROOT,
+        ("IP stack (ARP, IPv4, ICMP, UDP, TCP, DHCP, DNS, mDNS, SNTP)", "rto5s", ROOT,
          [f"include/rtos/net/{n}.hpp" for n in net], None),
         ("IP stack (ARP, IPv4, ICMP, UDP, TCP, DHCP, DNS, mDNS, SNTP)", "lwIP", s / "lwip/src",
          ["core/*.c", "core/ipv4/*.c", "netif/ethernet.c", "apps/mdns/*.c", "apps/sntp/*.c", "include/lwip/*.h",
           "include/lwip/prot/*.h", "include/lwip/priv/*.h", "include/lwip/apps/mdns*.h", "include/lwip/apps/sntp*.h",
           "include/netif/ethernet.h"],
          r"altcp|ip6|nd6|mld6|dhcp6|sockets|netdb|/api\.h|netbuf|tcpip|sio\.h|slipif|ppp|raw\.c|raw\.h|ip4_frag|autoip|netifapi|if_api|errno"),
-        ("USB device (core, CDC-ACM, CDC-NCM, STM32 OTG_FS driver)", "rtoos", ROOT,
+        ("USB device (core, CDC-ACM, CDC-NCM, STM32 OTG_FS driver)", "rto5s", ROOT,
          ["include/rtos/usb/*.hpp", "port/stm32/include/rtos/port/stm32/usb_otg_device.hpp"], None),
         ("USB device (core, CDC-ACM, CDC-NCM, STM32 OTG_FS driver)", "TinyUSB", s / "tinyusb/src",
          ["tusb.c", "tusb.h", "tusb_option.h", "common/*.c", "common/*.h", "device/*.c", "device/*.h",

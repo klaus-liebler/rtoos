@@ -77,7 +77,7 @@ constexpr auto config_desc = configuration_descriptor(
                  detail::endpoint(0x01, TransferType::Bulk, 64, 0), detail::endpoint(0x81, TransferType::Bulk, 64, 0)));
 static_assert(config_desc.size() == 9 + 9 + 9 + 7 + 7);
 static_assert(config_desc[2] == config_desc.size() && config_desc[4] == 1);  // wTotalLength, bNumInterfaces
-constexpr std::string_view strings[] = {"rtoos", "FCU test", "0001"};
+constexpr std::string_view strings[] = {"rto5s", "FCU test", "0001"};
 
 using Dev = Device<MockController>;
 
@@ -136,7 +136,7 @@ TEST_F(UsbDeviceTest, StringDescriptorsAreUtf16) {
     host.enumerate();
     EXPECT_EQ(host.control(0x80, request::get_descriptor, 0x0300, 0, 255).data, bytes({4, 3, 0x09, 0x04}));
     EXPECT_EQ(host.control(0x80, request::get_descriptor, 0x0301, 0x0409, 255).data,
-              bytes({12, 3, 'r', 0, 't', 0, 'o', 0, 'o', 0, 's', 0}));
+              bytes({12, 3, 'r', 0, 't', 0, 'o', 0, '5', 0, 's', 0}));
     EXPECT_TRUE(host.control(0x80, request::get_descriptor, 0x0304, 0x0409, 255).stalled);
 }
 

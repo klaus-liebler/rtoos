@@ -1,10 +1,13 @@
-# rtoos
+# rto5s
 
-**rtoos** is an efficient real-time operating system for the STM32H563 (Cortex-M33), the STM32G431 (Cortex-M4) and the STM32H743 (Cortex-M7), with its own IP stack and its own USB device stack. It is written in C++26. It uses no heap, no exceptions and no RTTI. Every layer is covered by a three-level test pyramid:
+**rto5s** is an efficient real-time operating system for STM32 microcontrollers - the STM32H743 (Cortex-M7), STM32H563 (Cortex-M33), STM32G431 and STM32F407 (Cortex-M4) and STM32F103 (Cortex-M3) - with its own IP stack and its own USB device stack. It is written in C++26. It uses no heap, no exceptions and no RTTI. The five o's stand for **o**pen, **o**bject **o**riented, **o**ptimized and **O**snabrück (Hochschule Osnabrück, where it drives the Factory-in-a-Box learning factory).
+
+Every layer is covered by a test pyramid:
 
 1. **host-based unit tests** for all of the logic,
 2. **QEMU** for the kernel on the emulated CPU,
-3. **Renode** for everything that also involves the CPU's peripherals, such as networking over the emulated Ethernet controller.
+3. **Renode** for everything that also involves the CPU's peripherals, such as networking over the emulated Ethernet controller,
+4. **real hardware** (NUCLEO-H743ZI) for performance: every figure in [Performance](docs/performance.md) and [performance_comparisons](performance_comparisons/README.md) is measured on the board, against FreeRTOS, open62541, lwIP and TinyUSB.
 
 Built in:
 
@@ -27,7 +30,7 @@ All network services share one thread. Expensive work (TLS handshakes, large dow
 | 2: QEMU | own QEMU machine `fcu` | the kernel on the real CPU mechanisms: PendSV context switches, lazy FPU stacking, interrupt priorities and BASEPRI masking, SysTick, PSPLIM stack limit (on-target self-test) |
 | 3: Renode | Renode platform of the FCU, connected to the PC through a TAP adapter | everything that involves the CPU's peripherals: the same self-test, plus an end-to-end network test of the real firmware over the emulated Ethernet controller (DHCP, DNS, mDNS, SNTP, HTTPS, WebSocket, Modbus TCP, OPC UA with asyncua, the SSH log terminal with OpenSSH, behaviour under load) |
 
-The target board is the **Factory Control Unit (FCU)**: STM32H563VIT6 with a LAN8742A PHY. The **STM32G431** is supported as a chip (Cortex-M4 port, drivers, both emulators); its boards come with the products. The **STM32H743** (FCU revision 3) is being brought up as a chip: Cortex-M7 port (the ARMv7-M context switch plus the L1 caches), clock tree, GPIO, USART, both emulators. The chips share the drivers for their common peripheral IP (`port/stm32`, namespace `rtos::port::stm32`).
+The target board is the **Factory Control Unit (FCU)**: revision 3 with the STM32H743VIT6 (Cortex-M7, 400 MHz, `boards/fcu_rev3`), revisions 1 and 2 with the STM32H563VIT6 (`boards/fcu`), each with a LAN8742A PHY. The **STM32G431**, **STM32F407** and **STM32F103** are supported as chips (CPU port, drivers, emulators); their boards come with the products. The chips share the drivers for their common peripheral IP (`port/stm32`, namespace `rtos::port::stm32`).
 
 ## Quick start
 
@@ -50,7 +53,7 @@ cmake --preset arm-f103 && cmake --build --preset arm-f103 && ctest --preset arm
 |---|---|
 | [Architecture](docs/architecture.md) | layers, threads and interrupts, memory model, source tree |
 | [Examples](docs/examples.md) | the apps in `apps/`, explained step by step |
-| [Your own project and board](docs/integration.md) | rtoos as the base of a product: CMake, board package, putting the services together |
+| [Your own project and board](docs/integration.md) | rto5s as the base of a product: CMake, board package, putting the services together |
 | [Kernel](docs/kernel.md) | threads, synchronisation, execution contexts, rules |
 | [Logging](docs/logging.md) | non-blocking log journal with independent readers (console, network) |
 | [Motion](docs/motion.md) | stepper moves with a sigmoid speed ramp computed by the compiler |
@@ -66,10 +69,10 @@ cmake --preset arm-f103 && cmake --build --preset arm-f103 && ctest --preset arm
 | [Security](docs/security.md) | certificates and CA, TLS, OPC UA trust, ARP hardening |
 | [Testing](docs/testing.md) | host tests, fuzzing, QEMU, Renode, network test |
 | [Design decisions](docs/decisions.md) | decisions backed by measurements (zero-copy TLS, memory pool) |
-| [Performance](docs/performance.md) | rtoos against FreeRTOS, open62541, lwIP, TinyUSB on real hardware: where the cycles go, TCP interfaces, Ethernet throughput, STM32H743 pitfalls |
+| [Performance](docs/performance.md) | rto5s against FreeRTOS, open62541, lwIP, TinyUSB on real hardware: where the cycles go, TCP interfaces, Ethernet throughput, STM32H743 pitfalls |
 
 Rules for contributors (compiler, language standard, workarounds) are in [CLAUDE.md](CLAUDE.md).
 
 ## License
 
-The rtoos sources are marked `SPDX-License-Identifier: MIT`. wolfSSL (TLS and crypto) is licensed under GPLv3 or under a commercial license from wolfSSL Inc.
+The rto5s sources are marked `SPDX-License-Identifier: MIT`. wolfSSL (TLS and crypto) is licensed under GPLv3 or under a commercial license from wolfSSL Inc.

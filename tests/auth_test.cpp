@@ -213,10 +213,10 @@ TEST(Session, LogoutAndRemoveUser) {
 }
 
 TEST(Session, CookieParsingAndBase64url) {
-    EXPECT_EQ(cookie_value("a=1; rtoos_session=abc; b=2", "rtoos_session"), "abc");
-    EXPECT_EQ(cookie_value("rtoos_session=xyz", "rtoos_session"), "xyz");
-    EXPECT_FALSE(cookie_value("rtoos_sessionx=1; x_rtoos_session=2", "rtoos_session"));
-    EXPECT_FALSE(cookie_value("", "rtoos_session"));
+    EXPECT_EQ(cookie_value("a=1; rto5s_session=abc; b=2", "rto5s_session"), "abc");
+    EXPECT_EQ(cookie_value("rto5s_session=xyz", "rto5s_session"), "xyz");
+    EXPECT_FALSE(cookie_value("rto5s_sessionx=1; x_rto5s_session=2", "rto5s_session"));
+    EXPECT_FALSE(cookie_value("", "rto5s_session"));
     std::array<char, 4> out{};
     const std::array<std::byte, 3> in{std::byte{0xFB}, std::byte{0xFF}, std::byte{0xBF}};
     base64url(in, out);

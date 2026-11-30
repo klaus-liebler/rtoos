@@ -552,7 +552,7 @@ constexpr auto config_desc = usb::configuration_descriptor(
     {.max_power_ma = 100}, usb::detail::join(usb::detail::interface(0, 0, 2, 0xFF, 0, 0, 0),
                                              usb::detail::endpoint(0x01, usb::TransferType::Bulk, 64, 0),
                                              usb::detail::endpoint(0x81, usb::TransferType::Bulk, 64, 0)));
-constexpr std::string_view strings[] = {"rtoos", "FCU", "0001"};
+constexpr std::string_view strings[] = {"rto5s", "FCU", "0001"};
 
 TEST(UsbOtgFsStack, EnumeratesAndEchoesOverTheRegisterModel) {
     SimulatedOtg sim;

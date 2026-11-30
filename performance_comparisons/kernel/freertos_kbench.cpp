@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 //
-// FreeRTOS counterpart of apps/kbench (rtoos): the same kernel services, the same measurement
+// FreeRTOS counterpart of apps/kbench (rto5s): the same kernel services, the same measurement
 // (DWT_CYCCNT, min/avg/max over 1000 runs, the two-read overhead not subtracted), the same chip
-// (STM32H563, Cortex-M33 port ARM_CM33_NTZ), the same compiler and flags (GCC 16, -Os), the same
+// (STM32H743: ARM_CM4F port, STM32H563: ARM_CM33_NTZ), the same compiler and flags (GCC 16, -Os), the same
 // board start-up and console. Priorities are mirrored (FreeRTOS: higher number = more urgent).
 //
 //   notify -> waiting thread       xTaskNotifyGive() to a more urgent task in ulTaskNotifyTake()
@@ -15,7 +15,7 @@
 //                                  does not allow API calls from above the kernel mask, so the
 //                                  zero-latency case measures the handler entry only.
 //   heap_4 alloc + free            FreeRTOS has no fixed-size block pool; pvPortMalloc/vPortFree
-//                                  of 64 bytes is the nearest equivalent of rtoos ObjectPool.
+//                                  of 64 bytes is the nearest equivalent of rto5s ObjectPool.
 //
 // The console ends with "KBENCH RESULT: PASS" (emulation/run.py --result "KBENCH RESULT").
 #include <algorithm>

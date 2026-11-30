@@ -1,6 +1,6 @@
 # Architecture
 
-rtoos is a set of C++26 libraries. Most of it is header-only. A firmware image is an ordinary `main()` that creates the kernel, the threads and the services it needs. Nothing is allocated at run time: every thread stack, packet buffer, TLS pool and session table is a static object whose size is fixed at compile time.
+rto5s is a set of C++26 libraries. Most of it is header-only. A firmware image is an ordinary `main()` that creates the kernel, the threads and the services it needs. Nothing is allocated at run time: every thread stack, packet buffer, TLS pool and session table is a static object whose size is fixed at compile time.
 
 ## Layers
 

@@ -115,7 +115,7 @@ void check(void*) {
 
 int main() {
     board::init();
-    board::print("\nrtoos plcslots - ");
+    board::print("\nrto5s plcslots - ");
     board::print(board::mcu_name);
     board::print(" / Factory Control Unit\n");
     board::CycleCounter::enable();

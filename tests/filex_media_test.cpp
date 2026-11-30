@@ -82,7 +82,7 @@ std::vector<std::uint8_t> read_file(FX_MEDIA* m, const char* path, std::size_t o
 void round_trip(RamDisk& disk, std::uint32_t sectors_per_cluster, std::uint8_t expected_fat_bits) {
     {
         FileXMedia<RamDisk> volume{disk};
-        ASSERT_EQ(volume.format_fat("RTOOS", sectors_per_cluster), FX_SUCCESS);
+        ASSERT_EQ(volume.format_fat("RTO5S", sectors_per_cluster), FX_SUCCESS);
         ASSERT_EQ(volume.open(), FX_SUCCESS);
         EXPECT_EQ(volume.media()->fx_media_32_bit_FAT ? 32 : (volume.media()->fx_media_12_bit_FAT ? 12 : 16), expected_fat_bits);
         write_file(volume.media(), "hello.txt", {'h', 'e', 'l', 'l', 'o'});

@@ -1,6 +1,6 @@
 # PLC: bytecode VM for IEC 61131-3 programs
 
-rtoos runs IEC 61131-3 programs (ST, FBD, SFC) as **bytecode**. The compiler is not part of rtoos:
+rto5s runs IEC 61131-3 programs (ST, FBD, SFC) as **bytecode**. The compiler is not part of rto5s:
 it runs in the browser (TypeScript, in the Factory Control Unit's web UI, `web_packages/plc/src/`) and
 produces an **image**, which the device stores and runs without a browser. The design and its
 reasons are in the FCU specification `docs/plc-iec61131.md` of the firmware repository; this page

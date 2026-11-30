@@ -229,7 +229,7 @@ extern "C" void TIM2_IRQHandler() noexcept {
 
 int main() {
     board::init();
-    board::print("\nrtoos hx711 - STM32H563 / Factory Control Unit\n");
+    board::print("\nrto5s hx711 - STM32H563 / Factory Control Unit\n");
     Port::configure(board::sysclk_hz, 1000);
     cm33::CycleCounter::enable();  // SPI timeouts and the interrupt's busy wait
     Burst::init();

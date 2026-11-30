@@ -72,10 +72,10 @@ list(LENGTH found n)
 if(NOT n EQUAL 1)
     message(FATAL_ERROR "wolfSSL rsa.c changed (${n} in-place copies): check the decrypt patch in cmake/wolfssl.cmake")
 endif()
-string(REPLACE "XMEMCPY(out, pad, (size_t)ret);" "XMEMMOVE(out, pad, (size_t)ret); /* rtoos: overlapping */"
+string(REPLACE "XMEMCPY(out, pad, (size_t)ret);" "XMEMMOVE(out, pad, (size_t)ret); /* rto5s: overlapping */"
        rtos_rsa "${rtos_rsa}")
 string(REPLACE "\nstatic int RsaPad_OAEP(" "
-/* rtoos (cmake/wolfssl.cmake): free the OAEP temporaries only where they were allocated */
+/* rto5s (cmake/wolfssl.cmake): free the OAEP temporaries only where they were allocated */
 #if defined(WOLFSSL_SMALL_STACK) && !defined(WOLFSSL_NO_MALLOC)
     #define RTOS_OAEP_FREE(v, h, t) WC_FREE_VAR_EX(v, h, t)
 #else

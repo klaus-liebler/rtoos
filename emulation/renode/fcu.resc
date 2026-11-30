@@ -1,5 +1,5 @@
 :name: Factory Control Unit (STM32H563)
-:description: rtoos firmware on the Factory Control Unit. Set $bin to the ELF to run.
+:description: rto5s firmware on the Factory Control Unit. Set $bin to the ELF to run.
 
 $name?="fcu"
 $bin?=@build/arm/apps/fcu_selftest.elf

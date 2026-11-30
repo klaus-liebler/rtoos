@@ -8,7 +8,7 @@ Reads `nm -C -S` (demangled, with sizes). Code and constants (t/T/r/R) count as 
 initialized data (d/D) as flash and RAM, zero-initialized data (b/B) as RAM. A symbol is
 counted in the first group whose regex matches its name (re.search); the rest is "other".
 Templates instantiated in an application file are attributed by their own name, so the
-rtoos headers count for rtoos wherever they were instantiated. Inlined code counts for the
+rto5s headers count for rto5s wherever they were instantiated. Inlined code counts for the
 function it was inlined into.
 """
 import argparse

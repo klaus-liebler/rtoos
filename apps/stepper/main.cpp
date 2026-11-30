@@ -145,7 +145,7 @@ extern "C" void TIM4_IRQHandler() noexcept {
 
 int main() {
     board::init();
-    board::print("\nrtoos stepper - STM32H563 / Factory Control Unit\n");
+    board::print("\nrto5s stepper - STM32H563 / Factory Control Unit\n");
     Port::configure(board::sysclk_hz, 1000);
     cm33::CycleCounter::enable();
     gpio::configure<pins>();

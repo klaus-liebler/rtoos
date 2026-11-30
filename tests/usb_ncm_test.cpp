@@ -28,7 +28,7 @@ constexpr auto device_desc = device_descriptor({});
 constexpr auto config_desc = configuration_descriptor({}, cdc_ncm_function(ncm_info));
 static_assert(config_desc.size() == 9 + 85);
 static_assert(config_desc[4] == 2);  // alternate settings count once
-constexpr std::string_view strings[] = {"rtoos", "FCU", "0001", "FCU network", "020000000201"};
+constexpr std::string_view strings[] = {"rto5s", "FCU", "0001", "FCU network", "020000000201"};
 
 constexpr MacAddress device_mac = MacAddress::from(0x02, 0, 0, 0, 0x01, 0x01);
 constexpr MacAddress host_mac = MacAddress::from(0x02, 0, 0, 0, 0x02, 0x01);

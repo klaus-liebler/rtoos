@@ -4,27 +4,27 @@ cmake_minimum_required(VERSION 3.28)
 #   cmake --preset host  -> GoogleTest unit tests
 #   cmake --preset arm   -> STM32H563 image
 #
-# As a subproject of a product (add_subdirectory, see docs/integration.md) rtoos provides
+# As a subproject of a product (add_subdirectory, see docs/integration.md) rto5s provides
 # its libraries (rtos_kernel, rtos_tls, rtos_opcua, rtos_plc, rtos_wolfssl, rtos_filex, rtos_littlefs, the chip and board
 # packages, rtos_add_firmware, rtos_certificates) and, with RTOS_BUILD_EXAMPLES, its own
 # example firmware and tests.
-project(rtoos LANGUAGES C CXX)
+project(rto5s LANGUAGES C CXX)
 
 if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     set(rtos_top_level ON)
 else()
     set(rtos_top_level OFF)
 endif()
-option(RTOS_BUILD_EXAMPLES "Build the rtoos example firmware (apps/) and host tests (tests/)" ${rtos_top_level})
+option(RTOS_BUILD_EXAMPLES "Build the rto5s example firmware (apps/) and host tests (tests/)" ${rtos_top_level})
 # SSH (wolfSSH, net/ssh.hpp, the log terminal) and what only it needs in wolfSSL: Ed25519 and
 # SHA-512 (~70 KB flash). A product without the log terminal switches it off.
 option(RTOS_SSH "SSH server support (wolfSSH; wolfSSL with Ed25519 and SHA-512)" ON)
 if(RTOS_BUILD_EXAMPLES AND NOT RTOS_SSH)
-    message(FATAL_ERROR "RTOS_SSH=OFF: the rtoos examples and tests use the SSH log terminal")
+    message(FATAL_ERROR "RTOS_SSH=OFF: the rto5s examples and tests use the SSH log terminal")
 endif()
 
 if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_VERSION VERSION_LESS 16)
-    message(FATAL_ERROR "rtoos requires GCC 16 or newer (found ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION})")
+    message(FATAL_ERROR "rto5s requires GCC 16 or newer (found ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION})")
 endif()
 
 # Host builds only. trap: UBSan in trap mode (no runtime library: the MinGW host tests);
@@ -127,7 +127,7 @@ target_link_libraries(rtos_opcua PUBLIC rtos_kernel rtos_wolfssl)
 add_library(rtos_plc STATIC src/plc/vm.cpp)
 target_link_libraries(rtos_plc PUBLIC rtos_kernel)
 
-# the example device of the rtoos examples and tests: fcu.local
+# the example device of the rto5s examples and tests: fcu.local
 if(RTOS_BUILD_EXAMPLES)
     # the Linux presets (no rtoosCA there) keep their own test CA in the build tree, so they never
     # re-issue the rtoosCA-signed certificates of certs/
@@ -185,7 +185,7 @@ if(CMAKE_CROSSCOMPILING)
             enable_testing()
             add_subdirectory(apps)
         endif()
-        # rtoos against FreeRTOS, open62541, ... (performance_comparisons/README.md)
+        # rto5s against FreeRTOS, open62541, ... (performance_comparisons/README.md)
         option(RTOS_PERFCMP "Build the comparison programs in performance_comparisons" OFF)
         if(RTOS_PERFCMP)
             add_subdirectory(performance_comparisons)

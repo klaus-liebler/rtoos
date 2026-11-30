@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 //
-// IP stack on the wire, lwIP: the services of net_bench_rtoos.cpp (UDP 7 echo, TCP 9 discard,
+// IP stack on the wire, lwIP: the services of net_bench_rto5s.cpp (UDP 7 echo, TCP 9 discard,
 // TCP 19 chargen, ICMP echo, 192.168.250.2/24) with lwIP (NO_SYS, raw API, lwip_bench/lwipopts.h)
-// on the same rtoos Ethernet driver and packet pool, so that only the stack differs.
+// on the same rto5s Ethernet driver and packet pool, so that only the stack differs.
 //
 // The glue is what a good lwIP port does: receive without copying (a custom pbuf on the driver's
 // buffer, released to the pool when lwIP frees it), transmit by copying the pbuf chain into one

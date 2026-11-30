@@ -7,7 +7,7 @@
 //
 // Why an own model: Renode's STM32 SDMMC model moves data only through the FIFO (IDMA is not
 // modelled) and its SD card answers CMD8 with the card status instead of R7 (no echo of the
-// check pattern). This model implements what the rtoos driver uses, as the hardware and the
+// check pattern). This model implements what the rto5s driver uses, as the hardware and the
 // SD Physical Layer Simplified Specification describe it:
 //   * registers POWER, CLKCR, ARGR, CMDR, RESPCMDR, RESP1-4, DTIMER, DLENR, DCTRL, DCNTR, STAR,
 //     ICR, MASKR, IDMACTRLR, IDMABASER; a command executes when CMDR is written with CPSMEN,

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Measure an IP stack on the wire from the PC (net/net_bench_rtoos.cpp, net/net_bench_lwip.cpp).
+"""Measure an IP stack on the wire from the PC (net/net_bench_rto5s.cpp, net/net_bench_lwip.cpp).
 
     python performance_comparisons/net_bench.py [--host 192.168.250.2] [--seconds 5]
-        [--elf build/perfcmp-h743/performance_comparisons/perfcmp_netbench_rtoos.elf --serial COM10]
+        [--elf build/perfcmp-h743/performance_comparisons/perfcmp_netbench_rto5s.elf --serial COM10]
 
 The PC's adapter is directly connected to the board (100 Mbit/s) and has 192.168.250.1/24.
 Measures, with the standard library only:

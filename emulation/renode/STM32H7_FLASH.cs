@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// STM32H743 flash interface (RM0433 chapter "Embedded flash memory"), the parts rtoos uses, for
+// STM32H743 flash interface (RM0433 chapter "Embedded flash memory"), the parts rto5s uses, for
 // Renode. Compiled at run time by stm32h743.resc / fcu_rev3.resc:
 //   flashInterface: MTD.STM32H7_FLASH @ sysbus 0x52002000
 //       flashBase: 0x08000000

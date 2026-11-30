@@ -11,7 +11,7 @@
 //       Ch1 -> step_probe@0       // compare output 1 (the pin in its AF mode)
 //
 // Why an own model: Renode's STM32 timer model has no compare outputs, no DMA requests and no
-// one-pulse mode, and its period is ARR ticks instead of ARR + 1. rtoos generates step pulses
+// one-pulse mode, and its period is ARR ticks instead of ARR + 1. rto5s generates step pulses
 // and LED bit streams with the timer alone (compare output, ARR fed by DMA), so the model has
 // to do what the hardware does, in virtual time and event by event:
 //   * CNT counts kernel clock / (PSC + 1) from 0 to ARR, then an update event: CNT = 0; with

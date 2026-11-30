@@ -152,7 +152,7 @@ void check(void*) {
 
 int main() {
     board::init();
-    board::print("\nrtoos flashfs - STM32H563 / Factory Control Unit\n");
+    board::print("\nrto5s flashfs - STM32H563 / Factory Control Unit\n");
     rtos::port::cm33::CycleCounter::enable();
     Port::configure(board::sysclk_hz, 1000);
     kernel.create_thread(check_tcb, {.name = "check", .entry = &check, .stack = check_stack, .priority = 10});

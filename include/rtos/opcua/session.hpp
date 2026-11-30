@@ -1,7 +1,7 @@
 #pragma once
 // Session (Part 4 5.6): one per connection, bound to that connection's SecureChannel.
 //
-// rtoos:
+// rto5s:
 //   * every service except CreateSession/ActivateSession/GetEndpoints carries the session's
 //     AuthenticationToken; Check() answers it (unknown, closed or timed-out session:
 //     BadSessionIdInvalid; created but not activated: BadSessionNotActivated)

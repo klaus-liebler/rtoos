@@ -57,7 +57,7 @@ i2c2: I2C.STM32F1_I2C @ sysbus 0x40005800
 
 // Timers: Renode's STM32 timer model (PSC, ARR, CNT, update event and interrupt, CEN, UG);
 // compare outputs and the encoder interface are not modelled. Timer clock 64 MHz.
-// TIM1: rtoos' own timer model (STM32H5_TIM.cs, the F1 has the same registers for what it models):
+// TIM1: rto5s' own timer model (STM32H5_TIM.cs, the F1 has the same registers for what it models):
 // compare outputs and DMA requests - Renode's STM32 timer model has neither. The update event is
 // TIM1_UP's DMA request (RM0008 table 78: DMA1 channel 5).
 tim1: Timers.STM32H5_TIM @ sysbus 0x40012C00
@@ -97,7 +97,7 @@ gpioPortF: GPIOPort.STM32F1GPIOPort @ sysbus <0x40011C00, +0x400>
 
 gpioPortG: GPIOPort.STM32F1GPIOPort @ sysbus <0x40012000, +0x400>
 
-// DMA1: rtoos' own model (STM32F1_DMA.cs: one data item per request; Renode's STM32G0DMA moves
+// DMA1: rto5s' own model (STM32F1_DMA.cs: one data item per request; Renode's STM32G0DMA moves
 // the whole block at once); request inputs = channel numbers
 dma1: DMA.STM32F1_DMA @ sysbus 0x40020000
     [0-6] -> nvic@[11-17]

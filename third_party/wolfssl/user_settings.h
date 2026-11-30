@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT
  *
- * wolfSSL configuration for rtoos: TLS 1.3 server, no heap, no file system.
+ * wolfSSL configuration for rto5s: TLS 1.3 server, no heap, no file system.
  * Based on wolfSSL's examples/configs/user_settings_tls13.h and
  * user_settings_stm32.h (wolfSSL 5.9.4).
  *
@@ -36,7 +36,7 @@ extern "C" {
 #define BENCH_EMBEDDED
 #define WOLFSSL_SMALL_STACK          /* large temporaries come from the static pool */
 #define NO_ASN_TIME                  /* the server validates no certificates */
-#define USER_TICKS                   /* LowResTimer() provided by rtoos */
+#define USER_TICKS                   /* LowResTimer() provided by rto5s */
 #define WOLFSSL_GENERAL_ALIGNMENT 4
 #define WOLFSSL_NOT_WINDOWS_API      /* host tests on Windows: bare platform, no Win32 API */
 #define NO_OLD_SHA_NAMES             /* no Sha256/SHA256_DIGEST_SIZE macros: they clash with */
@@ -121,7 +121,7 @@ extern int rtos_tls_seed(unsigned char* output, unsigned int size);
 /* ---- wolfSSH (log terminal, net/ssh.hpp; CMake option RTOS_SSH) ---------------------------
  * Ed25519 (ssh-ed25519 client keys) and SHA-512 only exist for SSH: ~70 KB flash, and with
  * HAVE_ED25519 wolfSSL's certificate and key code links them even without SSH in use.
- * Server side only in use; I/O through rtoos' TCP connections; no file system. Small packets
+ * Server side only in use; I/O through rto5s' TCP connections; no file system. Small packets
  * and window: the terminal carries log lines and keystrokes, and every buffer comes from the
  * static pool (RFC 4253 6.1 asks for 32 KB packets; the channel's maximum packet, which the
  * server announces, bounds the client's data packets, and KEX packets stay below 2 KB). */

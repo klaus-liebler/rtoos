@@ -32,7 +32,7 @@ constexpr UInt32 BrowseNextResponse = 536;
 constexpr UInt32 TranslateBrowsePathsToNodeIdsRequest = 554;
 constexpr UInt32 TranslateBrowsePathsToNodeIdsResponse = 557;
 constexpr UInt32 ServiceFault = 397;
-// rtoos: View and Subscription services, reference types, data types (Opc.Ua.NodeIds.csv)
+// rto5s: View and Subscription services, reference types, data types (Opc.Ua.NodeIds.csv)
 constexpr UInt32 RegisterNodesRequest = 560;
 constexpr UInt32 RegisterNodesResponse = 563;
 constexpr UInt32 UnregisterNodesRequest = 566;

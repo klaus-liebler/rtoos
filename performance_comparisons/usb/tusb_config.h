@@ -2,7 +2,7 @@
  * TinyUSB configuration of the USB comparison: a CDC-ACM device on the board's full-speed
  * controller - STM32H743 USB2_OTG_FS (TinyUSB's dwc2 driver, root port 1) or STM32H563 USB_DRD_FS
  * (stm32_fsdev, port 0), chosen by CMake - no OS, 512-byte receive and transmit FIFOs like
- * rtoos' CdcAcm<> defaults. */
+ * rto5s' CdcAcm<> defaults. */
 #ifndef TUSB_CONFIG_H
 #define TUSB_CONFIG_H
 

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 //
-// Thread-Metric porting layer for rtoos (Cortex-M33 port, STM32H563).
+// Thread-Metric porting layer for rto5s (the board's CPU port: STM32H743 or STM32H563).
 //
 // Same rules as the published Thread-Metric comparisons (Beningo 2026): 1 kHz tick, no time
-// slicing, static objects. rtoos keeps what it cannot switch off: contract checks
+// slicing, static objects. rto5s keeps what it cannot switch off: contract checks
 // (quick_enforce traps), per-thread run statistics and the preemption-threshold logic.
-// Priorities: Thread-Metric 1 (most urgent) .. 31 map 1:1 to rtoos (0 = most urgent).
+// Priorities: Thread-Metric 1 (most urgent) .. 31 map 1:1 to rto5s (0 = most urgent).
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -138,7 +138,7 @@ extern "C" [[gnu::weak]] void kbench_after_board_init() noexcept {}  // caches_o
 int main() {
     board::init();
     kbench_after_board_init();
-    board::print("\nThread-Metric on rtoos (");
+    board::print("\nThread-Metric on rto5s (");
     board::print(board::mcu_name);
     board::print(" / Factory Control Unit)\n");
     Port::configure(board::sysclk_hz, 1000);

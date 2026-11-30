@@ -1,5 +1,5 @@
 :name: STM32F407 (bare chip)
-:description: rtoos firmware on an STM32F407xE, console USART1. Set $bin to the ELF to run.
+:description: rto5s firmware on an STM32F407xE, console USART1. Set $bin to the ELF to run.
 
 $name?="stm32f407"
 $bin?=@build/arm-f407/apps/stm32f407/f407_selftest.elf

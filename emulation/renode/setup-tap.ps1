@@ -6,9 +6,9 @@
 #   2. creates the TAP adapter "rtoos-tap"
 #   3. assigns the host side of the emulation network: 192.168.77.1/24, and sets the adapter
 #      to "Always Connected"
-#   4. allows inbound traffic on that adapter only (firewall rule "rtoos emulation network")
+#   4. allows inbound traffic on that adapter only (firewall rule "rto5s emulation network")
 #
-# Undo: Remove-NetFirewallRule -DisplayName "rtoos emulation network";
+# Undo: Remove-NetFirewallRule -DisplayName "rto5s emulation network";
 #       C:\opt\openvpn\bin\tapctl.exe delete rtoos-tap; uninstall "OpenVPN" in Windows settings
 #
 # The emulated Factory Control Unit uses 192.168.77.2 (see emulation/renode/fcu-net.resc).
@@ -22,13 +22,13 @@ param(
     [string]$Mask = "255.255.255.0"
 )
 $ErrorActionPreference = "Stop"
-$log = Join-Path $env:TEMP "rtoos-setup-tap.log"
+$log = Join-Path $env:TEMP "rto5s-setup-tap.log"
 Start-Transcript -Path $log -Force | Out-Null
 try {
     $tapctl = Join-Path $InstallDir "bin\tapctl.exe"
     if (-not (Test-Path $tapctl)) {
         Write-Host "Installing TAP-Windows6 driver from $Msi ..."
-        $msiLog = Join-Path $env:TEMP "rtoos-openvpn-msi.log"
+        $msiLog = Join-Path $env:TEMP "rto5s-openvpn-msi.log"
         $p = Start-Process msiexec.exe -Wait -PassThru -ArgumentList @(
             "/i", "`"$Msi`"", "/qn", "/norestart",
             "ADDLOCAL=OpenVPN,Drivers,Drivers.TAPWindows6",
@@ -56,7 +56,7 @@ try {
     # The TAP adapter is an "unidentified network" (Public profile): inbound traffic
     # from the emulated device (SNTP requests to the test server, mDNS answers) would
     # be dropped. Allow inbound on this adapter only.
-    $rule = "rtoos emulation network"
+    $rule = "rto5s emulation network"
     if (-not (Get-NetFirewallRule -DisplayName $rule -ErrorAction SilentlyContinue)) {
         Write-Host "Adding firewall rule '$rule' (inbound, interface $Adapter only) ..."
         New-NetFirewallRule -DisplayName $rule -Direction Inbound -Action Allow -InterfaceAlias $Adapter `

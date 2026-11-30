@@ -163,7 +163,7 @@ void row(const char* name, std::uint32_t zero, std::uint32_t copies) {
 int main() {
     board::init();
     CycleCounter::enable();
-    board::print("\nrtoos bench - record layer copies (cycles, best of 32)\n");
+    board::print("\nrto5s bench - record layer copies (cycles, best of 32)\n");
     for (std::size_t i = 0; i < sram_source.size(); ++i) {
         sram_source[i] = static_cast<std::byte>(i * 13);
     }

@@ -1,5 +1,5 @@
 :name: STM32G431 (bare chip)
-:description: rtoos firmware on an STM32G431xB, console USART1. Set $bin to the ELF to run.
+:description: rto5s firmware on an STM32G431xB, console USART1. Set $bin to the ELF to run.
 
 $name?="stm32g431"
 $bin?=@build/arm-g431/apps/stm32g431/g431_selftest.elf

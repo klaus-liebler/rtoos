@@ -1,13 +1,13 @@
 # Performance and what it costs
 
-What rtoos costs in cycles, flash and RAM against the projects it is modeled after (FreeRTOS,
+What rto5s costs in cycles, flash and RAM against the projects it is modeled after (FreeRTOS,
 open62541, lwIP, TinyUSB), why, and the pitfalls the measurements uncovered. The programs and
 how to run them are in [performance_comparisons](../performance_comparisons/README.md); this page
 keeps the explanations.
 
 **Only measurements on real hardware count.** The emulators count instructions (CPI 1); a
 Cortex-M7 pays for branches, barriers, peripheral accesses and uncached memory in a way that
-instruction counts do not show. rtoos was 1.2 times slower than FreeRTOS on a wake-up path in the
+instruction counts do not show. rto5s was 1.2 times slower than FreeRTOS on a wake-up path in the
 emulator and 1.7 times slower on the NUCLEO-H743ZI. The emulator tests stay what they are: the
 regression suite (`ctest`), not a measuring instrument.
 
@@ -15,12 +15,12 @@ regression suite (`ctest`), not a measuring instrument.
 
 A wake-up path (a thread notifies a more urgent thread, or an interrupt does) measured from the
 call until the woken thread runs. FreeRTOS in the comparison runs without asserts, trace and
-run-time statistics; rtoos with its defaults. The difference, from instruction traces
+run-time statistics; rto5s with its defaults. The difference, from instruction traces
 (`kbench`) and cycle measurements:
 
 | Cause | Cost | Kind |
 |---|---|---|
-| **Lock-free notification from interrupts.** `notify_from_isr()` only sets atomics and a wake bit; PendSV readies the thread (`drain_wake_requests`). FreeRTOS inserts the task into the ready list inside the ISR under BASEPRI. | ~45 instructions on ISR -> thread | By design: rtoos lets interrupts of *any* priority notify, also the zero-latency ones above the kernel mask (FreeRTOS forbids API calls there). |
+| **Lock-free notification from interrupts.** `notify_from_isr()` only sets atomics and a wake bit; PendSV readies the thread (`drain_wake_requests`). FreeRTOS inserts the task into the ready list inside the ISR under BASEPRI. | ~45 instructions on ISR -> thread | By design: rto5s lets interrupts of *any* priority notify, also the zero-latency ones above the kernel mask (FreeRTOS forbids API calls there). |
 | **Run statistics** (`run_count`, `run_cycles` per switch: a DWT read, a 64-bit add) | ~15 instructions, ~25 cycles per switch | Optional: `Config::run_statistics = false`. |
 | **Preemption threshold** (ThreadX feature: the selection and the switch keep track of preempted threads) | ~10-15 instructions | By design. |
 | **Contracts on the target** (`quick_enforce`: stack limit in the switch, priority bounds, may_lock) | ~10-15 instructions, ~90 cycles on the Cortex-M7 | Project rule. Switched off only in the "lean" comparison build. |
@@ -32,7 +32,7 @@ once (a less urgent waiter costs no PendSV at all); the switch and tick handlers
 lock (their priority is fixed); `reschedule()` decides without a full selection; `yield()` with a
 peer rotates and pends directly; the selection is inlined into the switch.
 
-With FreeRTOS' feature set (no contracts, no run statistics: preset `perfcmp-h743-lean`) rtoos
+With FreeRTOS' feature set (no contracts, no run statistics: preset `perfcmp-h743-lean`) rto5s
 matches or beats FreeRTOS on every kbench path except the lock-free ISR path and yield.
 
 ## TCP: comfort and performance interfaces
@@ -119,9 +119,9 @@ echo is a parser case (`read()` + `write()`).
 
 RMII runs at 100 Mbit/s. With 1460-byte segments the TCP payload rate is at most about
 94.9 Mbit/s (preamble, Ethernet/IP/TCP headers and the inter-frame gap take the rest). The
-measured rate is bounded by the window: at most `window / round-trip time`. With rtoos' default of
+measured rate is bounded by the window: at most `window / round-trip time`. With rto5s' default of
 4 segments (5840 bytes) and the ~1.3 ms round trip of a USB Ethernet adapter on Windows, that is
-about 36 Mbit/s - the 34 Mbit/s both rtoos and lwIP reach. With 16 segments rtoos sends at
+about 36 Mbit/s - the 34 Mbit/s both rto5s and lwIP reach. With 16 segments rto5s sends at
 94.9 Mbit/s, line rate (NUCLEO-H743ZI, `performance_comparisons/net_bench.py`).
 
 A window larger than the driver's transmit ring needs care: when the ring is full,

@@ -27,7 +27,7 @@ constexpr CdcNcmInfo ncm_info{.interface = 0, .notify_ep = 0x81, .out_ep = 0x02,
 constexpr CdcAcmInfo acm_info{.interface = 2, .notify_ep = 0x83, .out_ep = 0x04, .in_ep = 0x84, .string = 6};
 constexpr auto device_desc = device_descriptor({});
 constexpr auto config_desc = configuration_descriptor({}, cdc_ncm_function(ncm_info), cdc_acm_function(acm_info));
-constexpr std::string_view strings[] = {"rtoos", "FCU", "0001", "FCU network", "020000000201", "FCU console"};
+constexpr std::string_view strings[] = {"rto5s", "FCU", "0001", "FCU network", "020000000201", "FCU console"};
 
 using Ncm = CdcNcm<test::TestPool, 4>;
 using Acm = CdcAcm<256, 256>;

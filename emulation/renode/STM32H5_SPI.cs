@@ -16,7 +16,7 @@
 //   MISO  input 0, sampled at the rising SCK edge
 // Bit period: kernel clock / 2^(MBR + 1) (BPASS: kernel clock).
 //
-// Modelled (what the rtoos driver uses, as the hardware does it):
+// Modelled (what the rto5s driver uses, as the hardware does it):
 //   * CR1 SPE, CSTART, SSI; CR2 TSIZE; CFG1 DSIZE (4..8 bits), MBR, BPASS; CFG2 MASTER, LSBFRST,
 //     AFCNTR; IER, SR (RXP, TXP, DXP, EOT, TXTF, OVR, TXC, RXPLVL, CTSIZE), IFCR; TXDR/RXDR with
 //     8-bit accesses

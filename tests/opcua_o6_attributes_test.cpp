@@ -524,7 +524,7 @@ TEST_F(Open62541AttributesTest, Client_write_notWritableVsUserAccessDenied) {
     EXPECT_EQ(g_answer, 42);
 }
 
-// ---- rtoos: request checks of Part 4 5.10 --------------------------------------------------
+// ---- rto5s: request checks of Part 4 5.10 --------------------------------------------------
 
 TEST_F(Open62541AttributesTest, ReadRequestChecks) {
     EXPECT_EQ(read_request({}).result, ua::StatusCode::BadNothingToDo);

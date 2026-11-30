@@ -1,12 +1,12 @@
 /* SPDX-License-Identifier: MIT
  *
- * Thread-Metric porting layer header for the STM32H563 (Cortex-M33) of the Factory Control Unit,
+ * Thread-Metric porting layer header for the boards of rto5s (STM32H743 or STM32H563),
  * replacing the IAR/SVC one of the suite (its readme: the porting layer is to be adapted).
  *
  * TM_CAUSE_INTERRUPT pends a real NVIC interrupt (TIM2, kernel-aware priority) by software and
  * waits until it was taken, so the handler runs as a processor interrupt with the full context
  * save the suite asks for. The SVC that the original uses is the start-up SVC of both kernels
- * here. Both porting layers (tm_porting_layer_rtoos.cpp, tm_porting_layer_freertos.cpp) use it.
+ * here. Both porting layers (tm_porting_layer_rto5s.cpp, tm_porting_layer_freertos.cpp) use it.
  */
 #ifndef TM_PORTING_LAYER_H
 #define TM_PORTING_LAYER_H

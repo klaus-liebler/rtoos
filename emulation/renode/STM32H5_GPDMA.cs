@@ -7,7 +7,7 @@
 //   tim3:
 //       DmaUpdate -> gpdma1@81        // hardware request lines: input = GPDMA1_REQUEST_* number
 //
-// Renode has no GPDMA model. This one does what the rtoos driver (gpdma.hpp) uses:
+// Renode has no GPDMA model. This one does what the rto5s driver (gpdma.hpp) uses:
 //   * per channel CR (EN, RESET, TCIE, HTIE, DTEIE, ULEIE, USEIE, PRIO), SR (IDLEF, TCF, HTF,
 //     ...), FCR, TR1 (SDW/DDW, SINC/DINC), TR2 (REQSEL, SWREQ), BR1 (BNDT), SAR, DAR, LLR
 //   * a rising edge on request input n moves one data item for every enabled channel whose

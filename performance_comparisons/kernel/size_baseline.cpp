@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
 // Kernel footprint, baseline: the board start-up (clocks, console) without any kernel.
-// size_rtoos.cpp and size_freertos.cpp run the same application on top of it; their image
+// size_rto5s.cpp and size_freertos.cpp run the same application on top of it; their image
 // minus this one is the share of the kernel (performance_comparisons/README.md).
 #include "board/fcu.hpp"
 

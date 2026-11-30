@@ -1,9 +1,9 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
 #
-# AFL++ campaign for the harnesses of tests/fuzz (docs/fuzzing.md). In the container, rtoos at /src:
+# AFL++ campaign for the harnesses of tests/fuzz (docs/fuzzing.md). In the container, rto5s at /src:
 #
-#   docker run --rm -v <rtoos>:/src -w /src rtoos-fuzz tools/fuzz/run.sh <seconds> [jobs per harness] [harness...]
+#   docker run --rm -v <rto5s>:/src -w /src rto5s-fuzz tools/fuzz/run.sh <seconds> [jobs per harness] [harness...]
 #
 # Builds preset linux-afl, then fuzzes every harness (or the ones given) at the same time for
 # <seconds>: one main instance and jobs-1 secondaries each. Findings in

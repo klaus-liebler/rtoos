@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// open62541 on the STM32H563 (Cortex-M33, GCC 16, -Os): flash and heap of an OPC UA server with
+// open62541 on the board (STM32H743 or STM32H563, GCC 16, -Os): flash and heap of an OPC UA server with
 // the address space of the FCU firmware (apps/net: Objects/FCU with six variables read through
 // callbacks), and the heap one client session costs.
 //
@@ -12,7 +12,7 @@
 // every service the binary protocol can reach.
 //
 // Heap: malloc/calloc/realloc/free are wrapped (-Wl,--wrap=...) and counted with their requested
-// sizes; newlib's allocator gets a static arena through a wrapped _sbrk (rtoos itself never
+// sizes; newlib's allocator gets a static arena through a wrapped _sbrk (rto5s itself never
 // allocates and its _sbrk refuses). Reported: bytes in use and peak after each step.
 //
 // The console ends with "O6 RESULT: PASS" (emulation/run.py --result "O6 RESULT").
@@ -158,7 +158,7 @@ void print_heap(const char* step) {
 }
 
 // ---------------------------------------------------------------------------
-// Logger that drops everything (rtoos' server has its own journal; no printf in either image)
+// Logger that drops everything (rto5s' server has its own journal; no printf in either image)
 // ---------------------------------------------------------------------------
 
 void log_nothing(void*, UA_LogLevel, UA_LogCategory, const char*, va_list) {}
@@ -542,7 +542,7 @@ void client_session() {
     hel.bytes("HELF", 4);
     hel.u32(0);
     hel.u32(0);       // protocol version
-    hel.u32(8192);    // receive buffer (rtoos: one 8 KiB message buffer per connection)
+    hel.u32(8192);    // receive buffer (rto5s: one 8 KiB message buffer per connection)
     hel.u32(8192);    // send buffer
     hel.u32(0);       // max message size
     hel.u32(0);       // max chunk count
@@ -708,7 +708,7 @@ void client_session() {
 int main() {
     board::init();
     CycleCounter::enable();
-    board::print("\nopen62541 footprint (STM32H563 / Factory Control Unit)\n");
+    board::print("\nopen62541 footprint\n");
     board::print("O6 version: " UA_OPEN62541_VERSION "\n");
 
     UA_ServerConfig config;

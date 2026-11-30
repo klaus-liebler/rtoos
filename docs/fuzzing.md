@@ -6,7 +6,7 @@ the project's one compiler, GCC 16, and runs in a container:
 
 | Preset | Compiler | What it does |
 |---|---|---|
-| `linux-asan` | `g++` | all host tests under ASan + UBSan (reports, every library of the build: rtoos, wolfSSL, littlefs, FileX); the AFL++ harnesses replay their corpus and the regressions (`fuzz_replay_*`) |
+| `linux-asan` | `g++` | all host tests under ASan + UBSan (reports, every library of the build: rto5s, wolfSSL, littlefs, FileX); the AFL++ harnesses replay their corpus and the regressions (`fuzz_replay_*`) |
 | `linux-afl` | `afl-g++-fast` (AFL++ GCC plugin) | the AFL++ harnesses of [tests/fuzz](../tests/fuzz) with ASan + UBSan, edge coverage, persistent mode |
 
 Both keep their own test CA in the build tree (`RTOS_CERT_DIR`): the rtoosCA is not available in
@@ -18,11 +18,11 @@ the container, and they must never re-issue the certificates in `certs/`.
 CMake, Ninja, and AFL++ built from a pinned tag against GCC 16's plugin API.
 
 ```
-docker build -t rtoos-fuzz tools/fuzz
-docker run --rm -v ${PWD}:/src -w /src rtoos-fuzz sh -c "cmake --preset linux-asan && cmake --build --preset linux-asan -j && ctest --preset linux-asan -j 28"
+docker build -t rto5s-fuzz tools/fuzz
+docker run --rm -v ${PWD}:/src -w /src rto5s-fuzz sh -c "cmake --preset linux-asan && cmake --build --preset linux-asan -j && ctest --preset linux-asan -j 28"
 ```
 
-(run in `rtoos/`; PowerShell: `-v "${PWD}:/src"`).
+(run in `rto5s/`; PowerShell: `-v "${PWD}:/src"`).
 
 ## Harnesses
 
@@ -50,7 +50,7 @@ Seed corpus: [tests/fuzz/corpus](../tests/fuzz/corpus).
 ## A campaign
 
 ```
-docker run --rm -v ${PWD}:/src -w /src rtoos-fuzz tools/fuzz/run.sh <seconds> [jobs per harness] [harness...]
+docker run --rm -v ${PWD}:/src -w /src rto5s-fuzz tools/fuzz/run.sh <seconds> [jobs per harness] [harness...]
 ```
 
 [run.sh](../tools/fuzz/run.sh) builds `linux-afl` and fuzzes the harnesses in parallel (one main

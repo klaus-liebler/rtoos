@@ -25,7 +25,7 @@ target_compile_options(rtos_wolfssh PRIVATE -w)  # third-party code: not subject
 # Host tests on Windows (MinGW): wolfSSH's settings.h selects its Windows API branch for every
 # _WIN32 build (no switch like wolfSSL's WOLFSSL_NOT_WINDOWS_API), whose types (SOCKET, HANDLE)
 # need the Windows headers. Only the wolfSSH sources and the glue that includes its headers get
-# them; the I/O stays rtoos' (WOLFSSH_USER_IO). Remove when wolfSSH can build bare on _WIN32.
+# them; the I/O stays rto5s' (WOLFSSH_USER_IO). Remove when wolfSSH can build bare on _WIN32.
 # Target: wolfSSH's unused diagnostics (wolfSSH_ShowSizes, DumpOctetString, a FIPS callback)
 # call printf/fprintf; the reference alone pulls newlib's stdio and its malloc/sbrk into the
 # link (there is no heap). They go to no-op functions (src/net/ssh.cpp). Remove when wolfSSH

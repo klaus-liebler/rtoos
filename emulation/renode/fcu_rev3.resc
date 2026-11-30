@@ -1,5 +1,5 @@
 :name: Factory Control Unit revision 3 (STM32H743)
-:description: rtoos firmware on the Factory Control Unit revision 3. Set $bin to the ELF to run.
+:description: rto5s firmware on the Factory Control Unit revision 3. Set $bin to the ELF to run.
 
 $name?="fcu_rev3"
 $bin?=@build/arm-h743/apps/stm32h743/net/fcu_net.elf

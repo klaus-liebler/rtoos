@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// IP stack footprint, rtoos: the feature set of net_footprint_lwip.c on the same chip and
+// IP stack footprint, rto5s: the feature set of net_footprint_lwip.c on the same chip and
 // compiler. One Ethernet interface (a driver that drops every frame: no MAC driver in either
 // image), ARP, IPv4, ICMP echo, UDP, TCP, DHCP client, DNS resolver, mDNS responder, SNTP
 // client, a TCP echo server (4 connections) and a UDP port with a receive handler.
@@ -90,7 +90,7 @@ void on_resolved(void*, std::string_view, std::optional<net::Ipv4Address>) noexc
 
 int main() {
     board::init();
-    board::print("\nrtoos IP stack footprint (STM32H563 / Factory Control Unit)\n");
+    board::print("\nrto5s IP stack footprint\n");
     (void)stack.attach(driver);
     (void)dhcp.start();
     (void)mdns.start();

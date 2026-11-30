@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// IP stack on the wire, rtoos: the board's Ethernet (STM32H743 ETH + LAN8742A) with the rtoos
+// IP stack on the wire, rto5s: the board's Ethernet (STM32H743 ETH + LAN8742A) with the rto5s
 // stack, static address 192.168.250.2/24. net_bench_lwip.cpp is the same with lwIP on the same
 // driver; performance_comparisons/net_bench.py measures both from the PC (192.168.250.1):
 //
@@ -33,7 +33,7 @@
 namespace {
 
 #ifndef PERFCMP_TCP_SEGMENTS
-#define PERFCMP_TCP_SEGMENTS 4  // rtoos' default; lwip_bench/lwipopts.h has the same
+#define PERFCMP_TCP_SEGMENTS 4  // rto5s' default; lwip_bench/lwipopts.h has the same
 #endif
 
 namespace net = rtos::net;
@@ -133,7 +133,7 @@ std::uint32_t now_ms() noexcept {
 int main() {
     board::init();
     CycleCounter::enable();
-    board::print("\nrtoos net bench (");
+    board::print("\nrto5s net bench (");
     board::print(board::mcu_name);
     board::print(" / Factory Control Unit)\n");
     board::init_ethernet();
@@ -160,7 +160,7 @@ int main() {
             next_link = now + 100;
             if (ethernet.poll_link() != link) {
                 link = !link;
-                board::print(link ? "NET READY 192.168.250.2 (rtoos)\n" : "net: link down\n");
+                board::print(link ? "NET READY 192.168.250.2 (rto5s)\n" : "net: link down\n");
             }
         }
         // As in a product's network thread (apps/net): run when the Ethernet signals a frame

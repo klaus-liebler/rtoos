@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// STM32H5 flash interface (RM0481 chapter FLASH), the parts rtoos uses, for Renode. Compiled
+// STM32H5 flash interface (RM0481 chapter FLASH), the parts rto5s uses, for Renode. Compiled
 // at run time by fcu.resc:
 //   flashController: MTD.STM32H5_FLASH @ sysbus 0x40022000
 //       flashBase: 0x08000000

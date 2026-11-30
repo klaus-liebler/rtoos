@@ -10,7 +10,7 @@
 // anchor is close enough to avoid that even pre-sync, for a device that boots shortly after
 // being flashed.
 //
-// rtoos: the server runs in the network thread, which also owns the SNTP client -- no lock.
+// rto5s: the server runs in the network thread, which also owns the SNTP client -- no lock.
 #include <cstdint>
 
 #include "rtos/opcua/types.hpp"

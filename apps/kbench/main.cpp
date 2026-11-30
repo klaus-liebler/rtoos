@@ -345,7 +345,7 @@ int main() {
     board::init();
     kbench_after_board_init();
     CycleCounter::enable();
-    board::print("\nrtoos kbench - kernel service latencies (");
+    board::print("\nrto5s kbench - kernel service latencies (");
     board::print(board::mcu_name);
     board::print(" / Factory Control Unit)\n");
     Port::configure(board::sysclk_hz, 1000);

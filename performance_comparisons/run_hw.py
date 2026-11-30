@@ -24,16 +24,16 @@ PROGRAMMER = Path("C:/Program Files/STMicroelectronics/STM32Cube/STM32CubeProgra
 # VCP still delivers output of the image before (also after the port is opened anew), so only
 # what follows the image's own banner counts; consecutive images have different banners.
 IMAGES = [
-    ("performance_comparisons/perfcmp_rtoos_kbench.elf", "rtoos kbench", "KBENCH RESULT", 60),
+    ("performance_comparisons/perfcmp_rto5s_kbench.elf", "rto5s kbench", "KBENCH RESULT", 60),
     ("performance_comparisons/perfcmp_freertos_kbench.elf", "FreeRTOS kbench", "KBENCH RESULT", 60),
-    ("performance_comparisons/perfcmp_rtoos_kbench_lean.elf", "rtoos kbench", "KBENCH RESULT", 60),
+    ("performance_comparisons/perfcmp_rto5s_kbench_lean.elf", "rto5s kbench", "KBENCH RESULT", 60),
     # open62541's heap after start-up and per client session (the image prints it)
     ("performance_comparisons/perfcmp_open62541_MINIMAL.elf", "open62541 footprint", "O6 RESULT", 60),
     ("performance_comparisons/perfcmp_open62541_REDUCED.elf", "open62541 footprint", "O6 RESULT", 60),
 ]
 for test in ["basic_processing", "cooperative_scheduling", "preemptive_scheduling", "interrupt_processing",
              "interrupt_preemption_processing", "message_processing", "synchronization_processing", "memory_allocation"]:
-    for os_name, banner in (("rtoos", "Thread-Metric on rtoos"), ("freertos", "Thread-Metric on FreeRTOS")):
+    for os_name, banner in (("rto5s", "Thread-Metric on rto5s"), ("freertos", "Thread-Metric on FreeRTOS")):
         IMAGES.append((f"performance_comparisons/perfcmp_tm_{os_name}_{test}.elf", banner, "TM RESULT", 90))
 
 READER = r"""

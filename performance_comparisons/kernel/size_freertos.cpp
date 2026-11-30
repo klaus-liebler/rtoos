@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// Kernel footprint, FreeRTOS: the application of size_rtoos.cpp (four tasks, task
+// Kernel footprint, FreeRTOS: the application of size_rto5s.cpp (four tasks, task
 // notifications also from an ISR, a semaphore, two queues, delay), static allocation only
 // (performance_comparisons/README.md).
 #include <array>
@@ -21,7 +21,7 @@ namespace chip = board::chip;  // STM32H563 or STM32H743
 
 struct TaskSlot {
     StaticTask_t tcb;
-    std::array<StackType_t, 256> stack;  // 1 KiB like size_rtoos.cpp
+    std::array<StackType_t, 256> stack;  // 1 KiB like size_rto5s.cpp
 };
 constinit std::array<TaskSlot, 4> slots;
 

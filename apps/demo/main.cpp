@@ -95,7 +95,7 @@ void logger(void*) {
 
 int main() {
     board::init();
-    board::print("\nrtoos demo - STM32H563 / Factory Control Unit\n");
+    board::print("\nrto5s demo - STM32H563 / Factory Control Unit\n");
     Port::configure(board::sysclk_hz, 1000);
 
     kernel.create_thread(sampler_tcb, {.name = "sampler", .entry = &sampler, .stack = sampler_stack, .priority = 5});

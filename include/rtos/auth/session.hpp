@@ -73,7 +73,7 @@ constexpr void base64url(std::span<const std::byte> in, std::span<char> out) noe
     }
 }
 
-/// The value of cookie `name` in a Cookie header ("a=1; rtoos_session=xyz").
+/// The value of cookie `name` in a Cookie header ("a=1; rto5s_session=xyz").
 [[nodiscard]] constexpr std::optional<std::string_view> cookie_value(std::string_view header, std::string_view name) noexcept {
     while (!header.empty()) {
         const std::size_t semi = header.find(';');

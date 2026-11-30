@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Run rtoos firmware in QEMU or Renode: the Factory Control Unit (STM32H563), a bare STM32G431, STM32H743 or STM32F103.
+"""Run rto5s firmware in QEMU or Renode: the Factory Control Unit (STM32H563), a bare STM32G431, STM32H743 or STM32F103.
 
   run.py qemu   build/arm/apps/fcu_selftest.elf            # self-test, exit code = result
   run.py renode build/arm/apps/fcu_selftest.elf --allow-unsupported "stack limit"

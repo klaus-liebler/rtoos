@@ -228,7 +228,7 @@ void Connection::HandleServiceMessage(std::span<Byte> msg) {
         // every other service needs the activated session of this connection
         handled = EncodeServiceFault(w, header, s);
     } else if(is(ns0::WriteRequest) && secureChannel_.IsUnsecured()) {
-        // rtoos: a SecurityPolicy#None channel is read-only (see secure_channel.hpp's file
+        // rto5s: a SecurityPolicy#None channel is read-only (see secure_channel.hpp's file
         // header comment) -- writing needs a signed channel of a trusted client.
         handled = EncodeServiceFault(w, header, StatusCode::BadSecurityModeInsufficient);
     } else if(is(ns0::ReadRequest)) {

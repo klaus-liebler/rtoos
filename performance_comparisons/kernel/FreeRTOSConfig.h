@@ -1,10 +1,10 @@
 /* SPDX-License-Identifier: MIT
  *
  * FreeRTOS configuration of the kernel comparison (performance_comparisons/kernel).
- * Chosen to match apps/kbench (rtoos) and to be the fastest sensible FreeRTOS setup:
+ * Chosen to match apps/kbench (rto5s) and to be the fastest sensible FreeRTOS setup:
  * no asserts, no trace, no run-time statistics, no software timers, port-optimised task
  * selection (CLZ), static allocation. heap_4 is linked only for the "nearest equivalent" of the
- * rtoos ObjectPool. rtoos keeps its contract checks (quick_enforce traps) and its per-thread run
+ * rto5s ObjectPool. rto5s keeps its contract checks (quick_enforce traps) and its per-thread run
  * counters on: every difference here favours FreeRTOS.
  */
 #ifndef FREERTOS_CONFIG_H
@@ -13,7 +13,7 @@
 #define configCPU_CLOCK_HZ                      PERFCMP_CPU_HZ  /* CMake: the core clock of the board */
 #define configTICK_RATE_HZ                      1000
 #define configUSE_PREEMPTION                    1
-#define configUSE_TIME_SLICING                  0   /* Thread-Metric rule; rtoos: time_slice 0 */
+#define configUSE_TIME_SLICING                  0   /* Thread-Metric rule; rto5s: time_slice 0 */
 #define configUSE_PORT_OPTIMISED_TASK_SELECTION 1
 #define configUSE_TICKLESS_IDLE                 0
 #define configMAX_PRIORITIES                    32  /* Thread-Metric priorities 1..31 */
@@ -40,8 +40,8 @@
 #define configAPPLICATION_ALLOCATED_HEAP        0
 #define configKERNEL_PROVIDED_STATIC_MEMORY     1
 
-/* Cortex-M33, 4 priority bits (STM32H563). Kernel mask 5: priorities 5..15 may call the
- * FromISR API (rtoos kbench uses 6 for the kernel-aware IRQ and 1 for the zero-latency IRQ). */
+/* 4 priority bits (STM32H743, STM32H563). Kernel mask 5: priorities 5..15 may call the
+ * FromISR API (rto5s kbench uses 6 for the kernel-aware IRQ and 1 for the zero-latency IRQ). */
 #define configPRIO_BITS                         4
 #define configKERNEL_INTERRUPT_PRIORITY         (15 << (8 - configPRIO_BITS))
 #define configMAX_SYSCALL_INTERRUPT_PRIORITY    (5 << (8 - configPRIO_BITS))
@@ -50,7 +50,7 @@
 #define configENABLE_FPU                        1
 #define configENABLE_MPU                        0
 #define configENABLE_TRUSTZONE                  0
-#define configRUN_FREERTOS_SECURE_ONLY          1   /* TZEN=0: the core runs in the Secure state, like rtoos */
+#define configRUN_FREERTOS_SECURE_ONLY          1   /* TZEN=0: the core runs in the Secure state, like rto5s */
 #define configENABLE_MVE                        0
 #define configCHECK_HANDLER_INSTALLATION        0
 
@@ -58,7 +58,7 @@
 #define configUSE_TICK_HOOK                     0
 #define configUSE_MALLOC_FAILED_HOOK            0
 #define configUSE_DAEMON_TASK_STARTUP_HOOK      0
-#define configCHECK_FOR_STACK_OVERFLOW          0   /* PSPLIM checks in hardware, as in rtoos */
+#define configCHECK_FOR_STACK_OVERFLOW          0   /* PSPLIM checks in hardware, as in rto5s */
 #define configGENERATE_RUN_TIME_STATS           0
 #define configUSE_TRACE_FACILITY                0
 #define configUSE_STATS_FORMATTING_FUNCTIONS    0
@@ -83,7 +83,7 @@
 #define INCLUDE_xTaskAbortDelay                 0
 #define INCLUDE_xTaskGetHandle                  0
 
-/* the vector table of rtoos (port/stm32h563/src/vectors.cpp) names the CMSIS handlers */
+/* the vector table of rto5s (port/stm32h563/src/vectors.cpp) names the CMSIS handlers */
 #define vPortSVCHandler     SVC_Handler
 #define xPortPendSVHandler  PendSV_Handler
 #define xPortSysTickHandler SysTick_Handler

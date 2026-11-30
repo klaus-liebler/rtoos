@@ -97,7 +97,7 @@
     {
       "name": "perfcmp",
       "inherits": "arm",
-      "displayName": "STM32H563: rtoos against FreeRTOS, open62541, ... (performance_comparisons)",
+      "displayName": "STM32H563: rto5s against FreeRTOS, open62541, ... (performance_comparisons)",
       "binaryDir": "${sourceDir}/build/perfcmp",
       "cacheVariables": {
         "RTOS_PERFCMP": "ON"
@@ -126,7 +126,7 @@
     {
       "name": "perfcmp-h743-lean",
       "inherits": "perfcmp-h743",
-      "displayName": "STM32H743 kernel comparisons on a NUCLEO-H743ZI, rtoos without contracts and run statistics",
+      "displayName": "STM32H743 kernel comparisons on a NUCLEO-H743ZI, rto5s without contracts and run statistics",
       "binaryDir": "${sourceDir}/build/perfcmp-h743-lean",
       "cacheVariables": {
         "RTOS_PERFCMP_LEAN": "ON",
@@ -136,7 +136,7 @@
     {
       "name": "perfcmp-lean",
       "inherits": "perfcmp",
-      "displayName": "perfcmp with rtoos reduced to the FreeRTOS feature set (no contracts, no run statistics)",
+      "displayName": "perfcmp with rto5s reduced to the FreeRTOS feature set (no contracts, no run statistics)",
       "binaryDir": "${sourceDir}/build/perfcmp-lean",
       "cacheVariables": {
         "RTOS_PERFCMP_LEAN": "ON",

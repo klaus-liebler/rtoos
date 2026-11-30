@@ -20,11 +20,11 @@ Output:
                                Basic256Sha256 security policy needs RSA), SAN URI = the
                                server's ApplicationUri (<opcua-uri>), DNS <host>, IP <ip>
   opcua_client.der/.key.der    OPC UA client certificate signed by the CA (tests, asyncua;
-  opcua_client.crt/.key.pem    import into UAExpert & Co.), SAN URI urn:rtoos:test-client
+  opcua_client.crt/.key.pem    import into UAExpert & Co.), SAN URI urn:rto5s:test-client
   opcua_rogue.der/.key.der     self-signed OPC UA client certificate: must be rejected
   ssh_host.key.der             SSH host key of the log terminal (ECDSA P-256, SEC1 DER)
   ssh_client.key.pem/.key.der  SSH client key (ECDSA P-256) for tests: PEM for OpenSSH
-  ssh_client.pub               its authorized_keys line ("ecdsa-sha2-nistp256 AAAA... rtoos-test")
+  ssh_client.pub               its authorized_keys line ("ecdsa-sha2-nistp256 AAAA... rto5s-test")
 
 The server certificate is (re)issued only if it is missing, does not verify strictly
 (RFC 5280 profile, -x509_strict) against the current CA, lacks the SAN, or expires
@@ -45,7 +45,7 @@ DEFAULT_IP = "192.168.77.2"
 DEFAULT_OPCUA_URI = "urn:factory-control-unit:opcua-native"  # rtos/opcua: APPLICATION_URI
 # The CA is name-constrained to .local (tools/make_ca.py): a client needs a .local DNS name
 # (wolfSSL checks the CN as a DNS name when the SAN has none).
-CLIENT_SAN = "URI:urn:rtoos:test-client,DNS:test-client.local"
+CLIENT_SAN = "URI:urn:rto5s:test-client,DNS:test-client.local"
 # OPC UA Part 6 6.2.2: application instance certificates
 OPCUA_KEY_USAGE = "critical,digitalSignature,nonRepudiation,keyEncipherment,dataEncipherment"
 
@@ -133,7 +133,7 @@ def ssh_keys(openssl: str, out: pathlib.Path) -> None:
         run(openssl, "ec", "-in", str(pem), "-outform", "DER", "-out", str(out / "ssh_client.key.der"))
         blob = ssh_blob(openssl, pem)
         (out / "ssh_client.pub").write_text(
-            "ecdsa-sha2-nistp256 " + base64.b64encode(blob).decode() + " rtoos-test\n", newline="\n")
+            "ecdsa-sha2-nistp256 " + base64.b64encode(blob).decode() + " rto5s-test\n", newline="\n")
 
 
 def main() -> None:

@@ -45,7 +45,7 @@ Host host;
 rtos::storage::SdCard<Host> card{host};
 rtos::storage::FileXMedia<rtos::storage::SdCard<Host>> volume{card};
 
-constexpr char greeting[] = "rtoos on the Factory Control Unit\n";
+constexpr char greeting[] = "rto5s on the Factory Control Unit\n";
 constexpr std::size_t data_bytes = 20'000;
 alignas(4) std::array<std::byte, data_bytes> data_out;
 alignas(4) std::array<std::byte, data_bytes> data_in;
@@ -184,7 +184,7 @@ void check(void*) {
 
 int main() {
     board::init();
-    board::print("\nrtoos sdcard - STM32H563 / Factory Control Unit\n");
+    board::print("\nrto5s sdcard - STM32H563 / Factory Control Unit\n");
     rtos::port::cm33::CycleCounter::enable();
     board::init_sdcard();
     Port::configure(board::sysclk_hz, 1000);

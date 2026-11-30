@@ -38,7 +38,7 @@ namespace usb = rtos::usb;
 constexpr usb::CdcAcmInfo acm_info{.interface = 0, .notify_ep = 0x81, .out_ep = 0x02, .in_ep = 0x82, .string = 4};
 constexpr auto device_descriptor = usb::device_descriptor({.vendor = 0x1209, .product = 0x0001});
 constexpr auto configuration = usb::configuration_descriptor({.max_power_ma = 100}, usb::cdc_acm_function(acm_info));
-constexpr std::array<std::string_view, 4> strings{"rtoos", "FCU USB check", "0001", "rtoos echo"};
+constexpr std::array<std::string_view, 4> strings{"rto5s", "FCU USB check", "0001", "rto5s echo"};
 
 board::UsbDevice controller;
 usb::CdcAcm<> acm{acm_info};
@@ -80,7 +80,7 @@ extern "C" void RTOS_BOARD_USB_IRQ_HANDLER() noexcept {
 
 int main() {
     board::init();
-    board::print("\nrtoos usb - ");
+    board::print("\nrto5s usb - ");
     board::print(board::mcu_name);
     board::print(" / Factory Control Unit\n");
     board::CycleCounter::enable();

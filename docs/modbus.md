@@ -1,6 +1,6 @@
 # Modbus
 
-Modbus is a fixed part of rtoos. One register bank serves Modbus TCP, Modbus RTU (over a UART or USB CDC-ACM) and, if wanted, OPC UA.
+Modbus is a fixed part of rto5s. One register bank serves Modbus TCP, Modbus RTU (over a UART or USB CDC-ACM) and, if wanted, OPC UA.
 
 | Part | File | Contents |
 |---|---|---|

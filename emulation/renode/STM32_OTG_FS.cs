@@ -8,7 +8,7 @@
 //   sysbus.usb Mode "echo"            # or "modbus"
 //   sysbus.usb ResultFile @result.txt
 //
-// Why an own model: Renode has no model of this core. This one implements what rtoos'
+// Why an own model: Renode has no model of this core. This one implements what rto5s'
 // stm32/usb_otg_device.hpp uses, with the register semantics of ST's stm32h743xx.h and RM0433
 // (the same as the host test tests/usb_otg_fs_test.cpp):
 //   GINTSTS rc_w1, RXFLVL while the RX status queue holds an entry, OEPINT/IEPINT from the
@@ -23,7 +23,7 @@
 // SET_ADDRESS 5 (DCFG.DAD must be 5 before the status stage completes); GET_DESCRIPTOR
 // configuration (9 bytes, then all); SET_CONFIGURATION 1; then, on the first CDC data
 // interface (class 0x0A) with two bulk endpoints in alternate setting 0:
-//   echo    send "rtoos usb echo 0123456789 abcdefghijklmnopqrstuvwxyz ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+//   echo    send "rto5s usb echo 0123456789 abcdefghijklmnopqrstuvwxyz ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 //           (79 bytes: two packets) and read it back
 //   modbus  send the Modbus RTU request "unit 1, read holding register 0 (count 1)" and read
 //           the answer: unit 1, function 3, 2 data bytes, valid CRC
@@ -440,7 +440,7 @@ namespace Antmicro.Renode.Peripherals.USB
             }
             else
             {
-                var text = Encoding.ASCII.GetBytes("rtoos usb echo 0123456789 abcdefghijklmnopqrstuvwxyz ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+                var text = Encoding.ASCII.GetBytes("rto5s usb echo 0123456789 abcdefghijklmnopqrstuvwxyz ABCDEFGHIJKLMNOPQRSTUVWXYZ");
                 foreach(var s in BulkOut(outEp, text)) yield return s;
                 var back = new List<byte>();
                 foreach(var s in BulkIn(inEp, back, text.Length)) yield return s;

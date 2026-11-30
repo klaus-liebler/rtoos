@@ -15,7 +15,7 @@
 // The configuration is a template argument: CxTR1 (widths, increments) and CxTR2 (request,
 // which side the request paces) are computed and checked at compile time. A transfer moves
 // `items` data of the memory width; the GPDMA counts bytes of the source (CxBR1.BNDT, at most
-// 65535). The memory must be reachable by the DMA and, with caches, coherent: rtoos keeps DMA
+// 65535). The memory must be reachable by the DMA and, with caches, coherent: rto5s keeps DMA
 // buffers in the non-cacheable region (RTOS_DMA_BUFFER).
 #pragma once
 

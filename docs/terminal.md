@@ -104,4 +104,4 @@ A handler runs inside the owning thread's cycle: keep it short. A command that w
 
 ## Build
 
-With rtoos as a subproject the header is on the include path of `rtos_kernel`; there is no library to link. Host tests: `tests/terminal_test.cpp`.
+With rto5s as a subproject the header is on the include path of `rtos_kernel`; there is no library to link. Host tests: `tests/terminal_test.cpp`.

@@ -4,7 +4,7 @@
 # docs/fuzzing.md): GCC 16 (the project's one compiler) with AddressSanitizer, which MinGW lacks,
 # and AFL++ built against GCC 16's plugin API (afl-g++-fast: edge coverage, persistent mode).
 #
-#   docker build -t rtoos-fuzz rtoos/tools/fuzz
+#   docker build -t rto5s-fuzz rto5s/tools/fuzz
 FROM gcc:16.2.0
 
 RUN apt-get update \

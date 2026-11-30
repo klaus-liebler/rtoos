@@ -101,9 +101,9 @@ terminal.start(22);
 runtime.add(terminal, "ssh");
 ```
 
-- **Optional** (CMake option `RTOS_SSH`, default `ON`): a product without the log terminal sets `RTOS_SSH` to `OFF` before `add_subdirectory(rtoos)`. Then neither wolfSSH nor `ssh.cpp` is built, and wolfSSL goes without Ed25519 and SHA-512, which only SSH needs: about 70 KB less flash (wolfSSL's certificate and key code links Ed25519 whenever it is configured, used or not).
-- **wolfSSH 1.6.0** ([ssh.hpp](../include/rtos/net/ssh.hpp), [ssh.cpp](../src/net/ssh.cpp)) on rtoos' wolfSSL, archive pinned and its signature checked ([cmake/wolfssh.cmake](../cmake/wolfssh.cmake)). The I/O goes through rtoos' TCP connections; memory comes from a static pool of its own, so a terminal never takes memory from HTTPS.
-- **Login by public key only**: the OpenSSH `authorized_keys` lines given at init (`ssh-ed25519`, `ecdsa-sha2-nistp256`). wolfSSH checks the signature, rtoos checks that the key is one of the list. No passwords.
+- **Optional** (CMake option `RTOS_SSH`, default `ON`): a product without the log terminal sets `RTOS_SSH` to `OFF` before `add_subdirectory(rto5s)`. Then neither wolfSSH nor `ssh.cpp` is built, and wolfSSL goes without Ed25519 and SHA-512, which only SSH needs: about 70 KB less flash (wolfSSL's certificate and key code links Ed25519 whenever it is configured, used or not).
+- **wolfSSH 1.6.0** ([ssh.hpp](../include/rtos/net/ssh.hpp), [ssh.cpp](../src/net/ssh.cpp)) on rto5s' wolfSSL, archive pinned and its signature checked ([cmake/wolfssh.cmake](../cmake/wolfssh.cmake)). The I/O goes through rto5s' TCP connections; memory comes from a static pool of its own, so a terminal never takes memory from HTTPS.
+- **Login by public key only**: the OpenSSH `authorized_keys` lines given at init (`ssh-ed25519`, `ecdsa-sha2-nistp256`). wolfSSH checks the signature, rto5s checks that the key is one of the list. No passwords.
 - **Host key**: ECDSA P-256. `tools/make_certs.py` creates `certs/ssh_host.key.der` and a test client key (`ssh_client.key.pem`, `ssh_client.pub`) for the examples and tests.
 - **Fairness**: the key exchange (ECDH, ECDSA signature) is background work; a pass writes at most 8 lines per terminal and only while wolfSSH holds no unsent data, so a slow client never makes the device buffer more than one SSH packet.
 - Packets and window are small (2 KB, 8 KB): the terminal carries log lines and keystrokes. OpenSSH 10 warns that the key exchange is not post-quantum (no ML-KEM yet).

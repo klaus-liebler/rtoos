@@ -4,10 +4,10 @@
 // The ApplicationUri must equal the URI in the SubjectAltName of the application certificate
 // (tools/make_certs.py --opcua-uri), or clients reject the server.
 //
-// The defaults are those of the rtoos example device (the Factory Control Unit). A product
+// The defaults are those of the rto5s example device (the Factory Control Unit). A product
 // sets its own before OpcUaServer::start(); the strings must outlive the server.
 //
-// rtoos: set once from the network thread at start-up -- no lock.
+// rto5s: set once from the network thread at start-up -- no lock.
 #include <string_view>
 
 #include "rtos/opcua/types.hpp"

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
-// Thread-Metric porting layer for FreeRTOS (ARM_CM33_NTZ, STM32H563), configuration
+// Thread-Metric porting layer for FreeRTOS (ARM_CM4F on the STM32H743, ARM_CM33_NTZ on the STM32H563),
+// configuration
 // performance_comparisons/kernel/FreeRTOSConfig.h (no asserts, no trace, no time slicing,
 // port-optimised task selection, 1 kHz tick).
 // Priorities: Thread-Metric 1 (most urgent) .. 31 map to FreeRTOS 31 - p (higher = more urgent).

@@ -1,6 +1,6 @@
 # OPC UA
 
-rtoos includes an OPC UA server (UA Binary over opc.tcp) for small devices: the address space is a `constexpr` table in flash, all state is static, and the crypto is wolfCrypt from the same static pool as TLS. The protocol lives in [include/rtos/opcua](../include/rtos/opcua) and [src/opcua](../src/opcua). [`OpcUaServer`](../include/rtos/net/opcua_server.hpp) is the transport on `TcpServer`, with one session per client connection.
+rto5s includes an OPC UA server (UA Binary over opc.tcp) for small devices: the address space is a `constexpr` table in flash, all state is static, and the crypto is wolfCrypt from the same static pool as TLS. The protocol lives in [include/rtos/opcua](../include/rtos/opcua) and [src/opcua](../src/opcua). [`OpcUaServer`](../include/rtos/net/opcua_server.hpp) is the transport on `TcpServer`, with one session per client connection.
 
 ## Features
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// Kernel footprint, rtoos: four threads that use task notifications (also from an ISR), a
+// Kernel footprint, rto5s: four threads that use task notifications (also from an ISR), a
 // semaphore, two message queues and sleep. size_freertos.cpp is the same application on
 // FreeRTOS, size_baseline.cpp the board alone (performance_comparisons/README.md).
 #include <array>

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MIT
  *
  * USB device stack footprint, TinyUSB: the CDC-ACM echo device of apps/stm32h743/usb_echo.cpp
- * (perfcmp_usb_rtoos) on the same chip, compiler and flags. Same
+ * (perfcmp_usb_rto5s) on the same chip, compiler and flags. Same
  * descriptors: VID 0x1209, PID 0x0001, one CDC-ACM function, four strings. Polled from main(),
  * the USB interrupt calls tud_int_handler(). The console prints "SIZE RESULT: PASS" once the
  * stack is initialized (a size image: enumeration is not scripted for it).
@@ -50,7 +50,7 @@ const uint8_t* tud_descriptor_configuration_cb(uint8_t index) {
     return configuration_descriptor;
 }
 
-static const char* const strings[] = {"rtoos", "FCU USB check", "0001", "rtoos echo"};
+static const char* const strings[] = {"rto5s", "FCU USB check", "0001", "rto5s echo"};
 static uint16_t string_buffer[32];
 
 const uint16_t* tud_descriptor_string_cb(uint8_t index, uint16_t langid) {
@@ -79,7 +79,7 @@ const uint16_t* tud_descriptor_string_cb(uint8_t index, uint16_t langid) {
 /* ---- echo --------------------------------------------------------------------------------- */
 
 void perfcmp_tinyusb_main(void) {
-    perfcmp_print("\nTinyUSB " TUSB_VERSION_STRING " CDC-ACM footprint (STM32H563 / Factory Control Unit)\n");
+    perfcmp_print("\nTinyUSB " TUSB_VERSION_STRING " CDC-ACM footprint\n");
     perfcmp_usb_clock();
     const tusb_rhport_init_t init = {.role = TUSB_ROLE_DEVICE, .speed = TUSB_SPEED_FULL};
     tusb_rhport_init(BOARD_TUD_RHPORT, &init);

@@ -31,7 +31,7 @@ x509_extensions = v3_ca
 
 [dn]
 O = Klaus Liebler personal
-CN = rtoos FCU development CA
+CN = rto5s FCU development CA
 
 [v3_ca]
 basicConstraints = critical, CA:TRUE, pathlen:0

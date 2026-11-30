@@ -24,7 +24,7 @@ const ServerIdentity *g_serverIdentity = nullptr;
 using security::RsaPrivateKey;
 using security::RsaPublicKey;
 
-// rtoos: buffers of HandleOpen in the static scratch area (scratch.hpp)
+// rto5s: buffers of HandleOpen in the static scratch area (scratch.hpp)
 using scratch::MAX_CERT_DER;
 using scratch::MAX_PLAIN;
 using scratch::MAX_SIGNED;

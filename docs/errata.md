@@ -39,7 +39,7 @@ The PDFs are not in the repository (ST's download pages).
 | IWDG RVU/PVU not cleared at low APB clock | F103 (ES096 2.7.1, 2.7.2), F407 (ES0182 2.8.3, 2.8.4) | `port/stm32/.../iwdg.hpp` | `static_assert`: PCLK1 at least twice the fastest LSI (F103 60 kHz, F407 47 kHz: `IwdgHw::lsi_max_hz`) |
 | I2C: spurious bus error in master mode | F407 (ES0182 2.10.1) | `port/stm32/.../i2c_v1.hpp` | `I2cHw::berr_is_spurious` (F407 only): BERR is cleared and the transfer goes on; it ends by NACK, STOP, lost arbitration or timeout. On the F103 a BERR stays a failure (2.8.4) |
 | Delay after an RCC peripheral clock enable | F407 (ES0182 2.2.13) | `port/stm32/.../rcc.hpp` `enable()` | ST's third workaround: the enable register is read back before the first peripheral access |
-| Cortex-M4 776924: VDIV/VSQRT with very short ISRs | G431 (ES0431 2.1.2) | `port/cortex_m/.../core.hpp`, `port/cortex_m4` | No lazy FP stacking on the Cortex-M4 (LSPEN = 0): rtoos cannot know that every application ISR has more than two instructions. Cost: 17 words more stacked when an FP thread is interrupted |
+| Cortex-M4 776924: VDIV/VSQRT with very short ISRs | G431 (ES0431 2.1.2) | `port/cortex_m/.../core.hpp`, `port/cortex_m4` | No lazy FP stacking on the Cortex-M4 (LSPEN = 0): rto5s cannot know that every application ISR has more than two instructions. Cost: 17 words more stacked when an FP thread is interrupted |
 
 ## Checked: not applicable, or covered as the code is
 

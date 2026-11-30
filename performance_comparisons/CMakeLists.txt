@@ -1,4 +1,4 @@
-# Comparison programs: rtoos against the projects it is modeled after (README.md).
+# Comparison programs: rto5s against the projects it is modeled after (README.md).
 # Configure with -DRTOS_PERFCMP=ON; the sources of the other projects come from
 # performance_comparisons/fetch_sources.py (pinned commits, build/perfcmp_src, not versioned).
 # STM32H563 (presets perfcmp, perfcmp-lean): everything. STM32H743 (preset perfcmp-h743, also on
@@ -33,17 +33,17 @@ if(RTOS_PERFCMP_CACHES_OFF)
     set(PERFCMP_EXTRA_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/kernel/caches_off.cpp)
 endif()
 
-# Lean variant (preset perfcmp-lean): rtoos with the feature set of the FreeRTOS configuration,
+# Lean variant (preset perfcmp-lean): rto5s with the feature set of the FreeRTOS configuration,
 # i.e. without contract checks (RTOS_CONTRACT_SEMANTIC=ignore) and per-thread run statistics.
-option(RTOS_PERFCMP_LEAN "rtoos comparison images without run statistics" OFF)
+option(RTOS_PERFCMP_LEAN "rto5s comparison images without run statistics" OFF)
 if(RTOS_PERFCMP_LEAN)
-    rtos_add_firmware(perfcmp_rtoos_kbench_lean SOURCES ${PROJECT_SOURCE_DIR}/apps/kbench/main.cpp
+    rtos_add_firmware(perfcmp_rto5s_kbench_lean SOURCES ${PROJECT_SOURCE_DIR}/apps/kbench/main.cpp
                       ${PERFCMP_EXTRA_SOURCES} LIBRARIES rtos_board_fcu)
-    target_compile_definitions(perfcmp_rtoos_kbench_lean PRIVATE RTOS_KBENCH_RUN_STATISTICS=0)
+    target_compile_definitions(perfcmp_rto5s_kbench_lean PRIVATE RTOS_KBENCH_RUN_STATISTICS=0)
 endif()
 
-# ---- kernel: rtoos kbench (apps/kbench) and its FreeRTOS counterpart -------------------------
-rtos_add_firmware(perfcmp_rtoos_kbench SOURCES ${PROJECT_SOURCE_DIR}/apps/kbench/main.cpp ${PERFCMP_EXTRA_SOURCES}
+# ---- kernel: rto5s kbench (apps/kbench) and its FreeRTOS counterpart -------------------------
+rtos_add_firmware(perfcmp_rto5s_kbench SOURCES ${PROJECT_SOURCE_DIR}/apps/kbench/main.cpp ${PERFCMP_EXTRA_SOURCES}
                   LIBRARIES rtos_board_fcu)
 add_library(perfcmp_freertos STATIC
     ${RTOS_FREERTOS_DIR}/tasks.c ${RTOS_FREERTOS_DIR}/queue.c ${RTOS_FREERTOS_DIR}/list.c
@@ -58,7 +58,7 @@ rtos_add_firmware(perfcmp_freertos_kbench SOURCES kernel/freertos_kbench.cpp ${P
 
 # ---- kernel footprint: the same application on both kernels, minus the bare board --------
 rtos_add_firmware(perfcmp_size_baseline SOURCES kernel/size_baseline.cpp LIBRARIES rtos_board_fcu)
-rtos_add_firmware(perfcmp_size_rtoos SOURCES kernel/size_rtoos.cpp LIBRARIES rtos_board_fcu)
+rtos_add_firmware(perfcmp_size_rto5s SOURCES kernel/size_rto5s.cpp LIBRARIES rtos_board_fcu)
 rtos_add_firmware(perfcmp_size_freertos SOURCES kernel/size_freertos.cpp LIBRARIES perfcmp_freertos rtos_board_fcu)
 
 # ---- Thread-Metric (Eclipse ThreadX utility/benchmarks/thread_metric) on both kernels ---------
@@ -74,7 +74,7 @@ configure_file(${CMAKE_CURRENT_SOURCE_DIR}/thread_metric/tm_porting_layer.h ${TM
 set(TM_DURATION 30 CACHE STRING "Thread-Metric reporting period in seconds (TM_TEST_DURATION)")
 foreach(test ${TM_TESTS})
     configure_file(${TM_SRC}/tm_${test}_test.c ${TM_DIR}/tm_${test}_test.c COPYONLY)
-    foreach(os rtoos freertos)
+    foreach(os rto5s freertos)
         set(fw perfcmp_tm_${os}_${test})
         set(libs rtos_board_fcu)
         if(os STREQUAL "freertos")
@@ -111,8 +111,8 @@ foreach(ns MINIMAL REDUCED)
 endforeach()
 
 
-# ---- IP stack footprint: rtoos against lwIP (NO_SYS, raw API), the same feature set ----------
-rtos_add_firmware(perfcmp_net_rtoos SOURCES net/net_footprint_rtoos.cpp LIBRARIES rtos_board_fcu)
+# ---- IP stack footprint: rto5s against lwIP (NO_SYS, raw API), the same feature set ----------
+rtos_add_firmware(perfcmp_net_rto5s SOURCES net/net_footprint_rto5s.cpp LIBRARIES rtos_board_fcu)
 set(LWIP_DIR ${RTOS_PERFCMP_SRC}/lwip/src)
 file(GLOB perfcmp_lwip_sources ${LWIP_DIR}/core/*.c ${LWIP_DIR}/core/ipv4/*.c ${LWIP_DIR}/apps/mdns/*.c
      ${LWIP_DIR}/apps/sntp/sntp.c ${LWIP_DIR}/netif/ethernet.c)
@@ -121,7 +121,7 @@ target_include_directories(perfcmp_lwip PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/net/l
 target_compile_options(perfcmp_lwip PRIVATE -w)
 rtos_add_firmware(perfcmp_net_lwip SOURCES net/net_footprint_lwip.c net/net_footprint_lwip_board.cpp
                   LIBRARIES perfcmp_lwip rtos_board_fcu)
-# the same without lwIP's assertions (their messages are ~6 KB of strings; rtoos keeps its
+# the same without lwIP's assertions (their messages are ~6 KB of strings; rto5s keeps its
 # contract checks as message-less traps)
 add_library(perfcmp_lwip_noassert STATIC ${perfcmp_lwip_sources})
 target_include_directories(perfcmp_lwip_noassert PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/net/lwip ${LWIP_DIR}/include)
@@ -130,8 +130,8 @@ target_compile_options(perfcmp_lwip_noassert PRIVATE -w)
 rtos_add_firmware(perfcmp_net_lwip_noassert SOURCES net/net_footprint_lwip.c net/net_footprint_lwip_board.cpp
                   LIBRARIES perfcmp_lwip_noassert rtos_board_fcu)
 
-# ---- USB device stack footprint: rtoos CDC-ACM echo against TinyUSB (same descriptors) --------
-rtos_add_firmware(perfcmp_usb_rtoos SOURCES ${PROJECT_SOURCE_DIR}/apps/stm32h743/usb_echo.cpp LIBRARIES rtos_board_fcu)
+# ---- USB device stack footprint: rto5s CDC-ACM echo against TinyUSB (same descriptors) --------
+rtos_add_firmware(perfcmp_usb_rto5s SOURCES ${PROJECT_SOURCE_DIR}/apps/stm32h743/usb_echo.cpp LIBRARIES rtos_board_fcu)
 set(TUSB_DIR ${RTOS_PERFCMP_SRC}/tinyusb)
 if(RTOS_CHIP STREQUAL "stm32h743")
     # USB2_OTG_FS: Synopsys DWC2 core, TinyUSB root port 1 (port 0 is USB1_OTG_HS)
@@ -159,11 +159,11 @@ rtos_add_firmware(perfcmp_usb_tinyusb SOURCES usb/usb_footprint_tinyusb.c usb/us
                   LIBRARIES perfcmp_tinyusb rtos_board_fcu)
 
 
-# ---- IP stack on the wire (NUCLEO-H743ZI or the FCU): rtoos and lwIP on the same Ethernet driver ----
-rtos_add_firmware(perfcmp_netbench_rtoos SOURCES net/net_bench_rtoos.cpp LIBRARIES rtos_board_fcu)
+# ---- IP stack on the wire (NUCLEO-H743ZI or the FCU): rto5s and lwIP on the same Ethernet driver ----
+rtos_add_firmware(perfcmp_netbench_rto5s SOURCES net/net_bench_rto5s.cpp LIBRARIES rtos_board_fcu)
 # the same with a sampling profiler (net/sampling_profiler.hpp, profile.py)
-rtos_add_firmware(perfcmp_netbench_rtoos_prof SOURCES net/net_bench_rtoos.cpp LIBRARIES rtos_board_fcu)
-target_compile_definitions(perfcmp_netbench_rtoos_prof PRIVATE PERFCMP_PROFILE=1)
+rtos_add_firmware(perfcmp_netbench_rto5s_prof SOURCES net/net_bench_rto5s.cpp LIBRARIES rtos_board_fcu)
+target_compile_definitions(perfcmp_netbench_rto5s_prof PRIVATE PERFCMP_PROFILE=1)
 add_library(perfcmp_lwip_bench STATIC ${perfcmp_lwip_sources})
 target_include_directories(perfcmp_lwip_bench PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/net/lwip_bench
                            ${CMAKE_CURRENT_SOURCE_DIR}/net/lwip ${LWIP_DIR}/include)
@@ -178,5 +178,5 @@ target_compile_definitions(perfcmp_lwip_bench16 PUBLIC PERFCMP_TCP_SEGMENTS=16)
 target_compile_options(perfcmp_lwip_bench16 PRIVATE -w)
 rtos_add_firmware(perfcmp_netbench_lwip16 SOURCES net/net_bench_lwip.cpp LIBRARIES perfcmp_lwip_bench16 rtos_board_fcu)
 target_compile_options(perfcmp_netbench_lwip16 PRIVATE -Wno-missing-field-initializers)
-rtos_add_firmware(perfcmp_netbench_rtoos16 SOURCES net/net_bench_rtoos.cpp LIBRARIES rtos_board_fcu)
-target_compile_definitions(perfcmp_netbench_rtoos16 PRIVATE PERFCMP_TCP_SEGMENTS=16)
+rtos_add_firmware(perfcmp_netbench_rto5s16 SOURCES net/net_bench_rto5s.cpp LIBRARIES rtos_board_fcu)
+target_compile_definitions(perfcmp_netbench_rto5s16 PRIVATE PERFCMP_TCP_SEGMENTS=16)

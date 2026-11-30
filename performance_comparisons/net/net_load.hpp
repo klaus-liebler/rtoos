@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// CPU load of the network loop, the same for both on-the-wire images (net_bench_rtoos.cpp,
+// CPU load of the network loop, the same for both on-the-wire images (net_bench_rto5s.cpp,
 // net_bench_lwip.cpp): every pass of the polling loop is timed with DWT_CYCCNT; the cheapest pass
 // seen is the idle cost, and what a pass takes beyond it counts as network work. Every 2 s the
 // console shows the share of the CPU that went into network work ("NET LOAD").

@@ -1,303 +1,303 @@
-# Reasons why open62541 tests do not apply to the rtoos OPC UA server (tools/open62541_catalog.py).
+# Reasons why open62541 tests do not apply to the rto5s OPC UA server (tools/open62541_catalog.py).
 # pattern<TAB>reason; pattern: file, directory glob, file::Test or file::Prefix*. Most specific wins.
 # A reason starting with "OPEN" marks a test still to be ported (only with --allow-open).
 
 # ---- whole areas ---------------------------------------------------------------------------------
-pubsub/*	PubSub (Part 14) ist nicht Teil des Servers: rtoos bietet nur Client/Server über opc.tcp.
-nodeset-compiler/*	Nodeset-Compiler von open62541: der rtoos-Adressraum ist eine constexpr-Tabelle im Code, keine XML-Nodesets.
-nodeset-loader/*	Nodeset-Loader (XML zur Laufzeit) von open62541: der rtoos-Adressraum ist eine constexpr-Tabelle im Flash.
-multithreading/*	Multithreading-Tests der open62541-Server-API: der rtoos-Server läuft in genau einem Thread (NetRuntime), ohne Server-API für andere Threads.
-interop/*	Interop-Tests zwischen open62541-Client und -Server (inkl. HTTPS/WebSocket/JSON-Transport); rtoos prüft Interop mit asyncua im Renode-Test (emulation/net_test.py).
-fuzz/*	Werkzeuge für den libFuzzer-Korpus von open62541 (keine Testfälle mit Prüfungen); rtoos hat eigene deterministische Mutations-Fuzzer (opcua_test.cpp MutatedMessagesKeepTheServerHealthy).
-network_replay/*	Abspielen aufgezeichneter open62541-Netzwerk-Mitschnitte gegen die open62541-Event-Loop; rtoos testet mit eigenem Client über den simulierten TCP-Stack.
+pubsub/*	PubSub (Part 14) ist nicht Teil des Servers: rto5s bietet nur Client/Server über opc.tcp.
+nodeset-compiler/*	Nodeset-Compiler von open62541: der rto5s-Adressraum ist eine constexpr-Tabelle im Code, keine XML-Nodesets.
+nodeset-loader/*	Nodeset-Loader (XML zur Laufzeit) von open62541: der rto5s-Adressraum ist eine constexpr-Tabelle im Flash.
+multithreading/*	Multithreading-Tests der open62541-Server-API: der rto5s-Server läuft in genau einem Thread (NetRuntime), ohne Server-API für andere Threads.
+interop/*	Interop-Tests zwischen open62541-Client und -Server (inkl. HTTPS/WebSocket/JSON-Transport); rto5s prüft Interop mit asyncua im Renode-Test (emulation/net_test.py).
+fuzz/*	Werkzeuge für den libFuzzer-Korpus von open62541 (keine Testfälle mit Prüfungen); rto5s hat eigene deterministische Mutations-Fuzzer (opcua_test.cpp MutatedMessagesKeepTheServerHealthy).
+network_replay/*	Abspielen aufgezeichneter open62541-Netzwerk-Mitschnitte gegen die open62541-Event-Loop; rto5s testet mit eigenem Client über den simulierten TCP-Stack.
 testing-plugins/*	Hilfs-Plugins der open62541-Tests (keine Testfälle).
-client/*	Tests der open62541-Client-Bibliothek; rtoos enthält keinen OPC-UA-Client (das serverseitig sichtbare Verhalten prüfen die portierten Server-Tests).
+client/*	Tests der open62541-Client-Bibliothek; rto5s enthält keinen OPC-UA-Client (das serverseitig sichtbare Verhalten prüfen die portierten Server-Tests).
 
 # ---- top-level files: open62541's own libraries ------------------------------------------------
 check_base64.c	Base64-Hilfsfunktionen von open62541; der binäre OPC-UA-Transport braucht kein Base64.
-check_cj5.c	JSON5-Parser (cj5) von open62541 für JSON-Encoding und Konfigurationsdateien; rtoos kennt nur das binäre Encoding.
-check_dtoa.c	Zahl-zu-Text-Umwandlung für das JSON-Encoding von open62541; rtoos kennt nur das binäre Encoding.
-check_itoa.c	Zahl-zu-Text-Umwandlung für das JSON-Encoding von open62541; rtoos kennt nur das binäre Encoding.
-check_parse_num.c	Text-zu-Zahl-Umwandlung für das JSON-/Text-Parsing von open62541; rtoos parst keine Textformate.
-check_kvm_utils.c	Key-Value-Map-Hilfsfunktionen der open62541-Konfiguration; rtoos konfiguriert zur Übersetzungszeit.
-check_libc_time.c	Zeitumrechnungen der libc-Ersatzfunktionen von open62541; rtoos rechnet nur Unix-Zeit in DateTime um (clock.cpp, getestet in opcua_test.cpp).
-check_log_syslog.c	Syslog-Logger von open62541; rtoos protokolliert nicht über syslog.
-check_mp_printf.c	printf-Implementierung von open62541 für Log-Ausgaben; nicht Teil von rtoos.
-check_musl_inet_pton.c	Adress-Parser (musl) der open62541-Netzwerkschicht; rtoos hat einen eigenen IP-Stack mit eigenen Tests.
-check_pcg_basic.c	Zufallszahlengenerator (PCG) von open62541; rtoos nimmt alle Zufallszahlen aus dem wolfCrypt-DRBG.
-check_utf8.c	UTF-8-Hilfsfunktionen von open62541 für Textausgaben; der rtoos-Server prüft oder wandelt keine UTF-8-Texte, er überträgt sie unverändert.
-check_util_functions.c	Hilfsfunktionen der open62541-API (Strings, Pfade, Ausgaben); keine Entsprechung in rtoos.
-check_utils.c	Hilfsfunktionen der open62541-API (Endpoint-URL-Parser, Strings, Range-Parser für die Client-API); keine Entsprechung in rtoos.
-check_utils_trustlist_path.c	Dateipfade der open62541-Trustlist; rtoos hat keine Trustlist-Dateien, nur die einkompilierte CA.
-check_utils_url_kvm.c	URL- und Key-Value-Parser der open62541-Konfiguration; keine Entsprechung in rtoos.
-check_yxml.c	XML-Parser (yxml) von open62541; rtoos kennt kein XML.
-check_ziptree.c	Ziptree-Datenstruktur des open62541-Nodestores; der rtoos-Adressraum ist eine konstante Tabelle.
-check_timer.c	Timer der open62541-Event-Loop; rtoos plant Zeitpunkte über NetRuntime/next_deadline (net_services_test.cpp).
-check_config_default.c	Default-Konfiguration der open62541-Server-API; rtoos konfiguriert über Template-Parameter und Konstanten.
-check_http_compression.c	HTTP-Kompression des open62541-HTTP-Transports; OPC UA läuft bei rtoos nur über opc.tcp.
-check_eventloop*.c	Event-Loop und Netzwerkschicht von open62541 (TCP, UDP, Ethernet, MQTT, WebSocket, Interrupts); rtoos hat einen eigenen IP-Stack mit eigenen Tests (net_test.cpp, tcp_server_test.cpp).
-check_client_highlevel_read.c	High-Level-Lesefunktionen der open62541-Client-Bibliothek; rtoos enthält keinen OPC-UA-Client.
-check_client_highlevel_write.c	High-Level-Schreibfunktionen der open62541-Client-Bibliothek; rtoos enthält keinen OPC-UA-Client.
-check_types_builtin_json.c	JSON-Encoding (Part 6 5.4); rtoos implementiert nur das binäre Encoding (opc.tcp).
-check_types_json_decode.c	JSON-Encoding (Part 6 5.4); rtoos implementiert nur das binäre Encoding (opc.tcp).
-check_types_json_encode.c	JSON-Encoding (Part 6 5.4); rtoos implementiert nur das binäre Encoding (opc.tcp).
-check_types_builtin_xml.c	XML-Encoding (Part 6 5.3); rtoos implementiert nur das binäre Encoding (opc.tcp).
-check_xml_encoding_roundtrip.c	XML-Encoding (Part 6 5.3); rtoos implementiert nur das binäre Encoding (opc.tcp).
-check_types_print.c	Textausgabe von Datentypen (UA_print) der open62541-API; keine Entsprechung in rtoos.
-check_types_parse.c	Parser für die Textdarstellung von NodeIds und anderen Typen (UA_NodeId_parse); der rtoos-Server parst keine Textdarstellungen.
-check_types_order.c	Ordnungsrelation (UA_order) der open62541-Typ-API; rtoos vergleicht nur auf Gleichheit (operator==, in den Codec-Tests geprüft).
-check_types_order_struct.c	Ordnungsrelation (UA_order) der open62541-Typ-API für Strukturen; rtoos hat keine generischen Strukturen.
-check_types_memory.c	Speicherverwaltung der Typ-API (UA_new/UA_copy/UA_clear); rtoos hat keinen Heap, die Typen sind Werte mit Views auf die Nachricht.
-check_types_copy_complex.c	Tiefe Kopien komplexer Typen (UA_copy); rtoos kopiert keine Typen dynamisch (kein Heap).
-check_types_nodeid_copy.c	Tiefe Kopien von NodeIds (UA_NodeId_copy) der open62541-API; rtoos-NodeIds sind Werte mit Views auf konstante Tabellen oder die Nachricht.
-check_types_custom.c	Benutzerdefinierte Datentypen (Typbeschreibungen zur Laufzeit); der rtoos-Server kennt nur die eingebauten Typen.
-check_types_definition.c	Typbeschreibungen (UA_DataType) und DataTypeDefinition-Erzeugung von open62541; rtoos hat keine Typbeschreibungen zur Laufzeit.
-check_types_range.c	NumericRange auf Arrays (Teilbereiche lesen/schreiben); die rtoos-Variablen sind Skalare, Teilbereiche gibt es nicht (Syntaxprüfung: opcua_o6_attributes_test.cpp IndexRangeAndDataEncoding).
-check_types_range_lookup.c	NumericRange auf Arrays (Teilbereiche lesen/schreiben); die rtoos-Variablen sind Skalare, Teilbereiche gibt es nicht.
-check_types_builtin.c	Funktionen der open62541-Typ-API (Konstruktoren, String-Hilfen, Vergleiche, Speicher); der rtoos-Codec ist in opcua_codec_test.cpp geprüft.
+check_cj5.c	JSON5-Parser (cj5) von open62541 für JSON-Encoding und Konfigurationsdateien; rto5s kennt nur das binäre Encoding.
+check_dtoa.c	Zahl-zu-Text-Umwandlung für das JSON-Encoding von open62541; rto5s kennt nur das binäre Encoding.
+check_itoa.c	Zahl-zu-Text-Umwandlung für das JSON-Encoding von open62541; rto5s kennt nur das binäre Encoding.
+check_parse_num.c	Text-zu-Zahl-Umwandlung für das JSON-/Text-Parsing von open62541; rto5s parst keine Textformate.
+check_kvm_utils.c	Key-Value-Map-Hilfsfunktionen der open62541-Konfiguration; rto5s konfiguriert zur Übersetzungszeit.
+check_libc_time.c	Zeitumrechnungen der libc-Ersatzfunktionen von open62541; rto5s rechnet nur Unix-Zeit in DateTime um (clock.cpp, getestet in opcua_test.cpp).
+check_log_syslog.c	Syslog-Logger von open62541; rto5s protokolliert nicht über syslog.
+check_mp_printf.c	printf-Implementierung von open62541 für Log-Ausgaben; nicht Teil von rto5s.
+check_musl_inet_pton.c	Adress-Parser (musl) der open62541-Netzwerkschicht; rto5s hat einen eigenen IP-Stack mit eigenen Tests.
+check_pcg_basic.c	Zufallszahlengenerator (PCG) von open62541; rto5s nimmt alle Zufallszahlen aus dem wolfCrypt-DRBG.
+check_utf8.c	UTF-8-Hilfsfunktionen von open62541 für Textausgaben; der rto5s-Server prüft oder wandelt keine UTF-8-Texte, er überträgt sie unverändert.
+check_util_functions.c	Hilfsfunktionen der open62541-API (Strings, Pfade, Ausgaben); keine Entsprechung in rto5s.
+check_utils.c	Hilfsfunktionen der open62541-API (Endpoint-URL-Parser, Strings, Range-Parser für die Client-API); keine Entsprechung in rto5s.
+check_utils_trustlist_path.c	Dateipfade der open62541-Trustlist; rto5s hat keine Trustlist-Dateien, nur die einkompilierte CA.
+check_utils_url_kvm.c	URL- und Key-Value-Parser der open62541-Konfiguration; keine Entsprechung in rto5s.
+check_yxml.c	XML-Parser (yxml) von open62541; rto5s kennt kein XML.
+check_ziptree.c	Ziptree-Datenstruktur des open62541-Nodestores; der rto5s-Adressraum ist eine konstante Tabelle.
+check_timer.c	Timer der open62541-Event-Loop; rto5s plant Zeitpunkte über NetRuntime/next_deadline (net_services_test.cpp).
+check_config_default.c	Default-Konfiguration der open62541-Server-API; rto5s konfiguriert über Template-Parameter und Konstanten.
+check_http_compression.c	HTTP-Kompression des open62541-HTTP-Transports; OPC UA läuft bei rto5s nur über opc.tcp.
+check_eventloop*.c	Event-Loop und Netzwerkschicht von open62541 (TCP, UDP, Ethernet, MQTT, WebSocket, Interrupts); rto5s hat einen eigenen IP-Stack mit eigenen Tests (net_test.cpp, tcp_server_test.cpp).
+check_client_highlevel_read.c	High-Level-Lesefunktionen der open62541-Client-Bibliothek; rto5s enthält keinen OPC-UA-Client.
+check_client_highlevel_write.c	High-Level-Schreibfunktionen der open62541-Client-Bibliothek; rto5s enthält keinen OPC-UA-Client.
+check_types_builtin_json.c	JSON-Encoding (Part 6 5.4); rto5s implementiert nur das binäre Encoding (opc.tcp).
+check_types_json_decode.c	JSON-Encoding (Part 6 5.4); rto5s implementiert nur das binäre Encoding (opc.tcp).
+check_types_json_encode.c	JSON-Encoding (Part 6 5.4); rto5s implementiert nur das binäre Encoding (opc.tcp).
+check_types_builtin_xml.c	XML-Encoding (Part 6 5.3); rto5s implementiert nur das binäre Encoding (opc.tcp).
+check_xml_encoding_roundtrip.c	XML-Encoding (Part 6 5.3); rto5s implementiert nur das binäre Encoding (opc.tcp).
+check_types_print.c	Textausgabe von Datentypen (UA_print) der open62541-API; keine Entsprechung in rto5s.
+check_types_parse.c	Parser für die Textdarstellung von NodeIds und anderen Typen (UA_NodeId_parse); der rto5s-Server parst keine Textdarstellungen.
+check_types_order.c	Ordnungsrelation (UA_order) der open62541-Typ-API; rto5s vergleicht nur auf Gleichheit (operator==, in den Codec-Tests geprüft).
+check_types_order_struct.c	Ordnungsrelation (UA_order) der open62541-Typ-API für Strukturen; rto5s hat keine generischen Strukturen.
+check_types_memory.c	Speicherverwaltung der Typ-API (UA_new/UA_copy/UA_clear); rto5s hat keinen Heap, die Typen sind Werte mit Views auf die Nachricht.
+check_types_copy_complex.c	Tiefe Kopien komplexer Typen (UA_copy); rto5s kopiert keine Typen dynamisch (kein Heap).
+check_types_nodeid_copy.c	Tiefe Kopien von NodeIds (UA_NodeId_copy) der open62541-API; rto5s-NodeIds sind Werte mit Views auf konstante Tabellen oder die Nachricht.
+check_types_custom.c	Benutzerdefinierte Datentypen (Typbeschreibungen zur Laufzeit); der rto5s-Server kennt nur die eingebauten Typen.
+check_types_definition.c	Typbeschreibungen (UA_DataType) und DataTypeDefinition-Erzeugung von open62541; rto5s hat keine Typbeschreibungen zur Laufzeit.
+check_types_range.c	NumericRange auf Arrays (Teilbereiche lesen/schreiben); die rto5s-Variablen sind Skalare, Teilbereiche gibt es nicht (Syntaxprüfung: opcua_o6_attributes_test.cpp IndexRangeAndDataEncoding).
+check_types_range_lookup.c	NumericRange auf Arrays (Teilbereiche lesen/schreiben); die rto5s-Variablen sind Skalare, Teilbereiche gibt es nicht.
+check_types_builtin.c	Funktionen der open62541-Typ-API (Konstruktoren, String-Hilfen, Vergleiche, Speicher); der rto5s-Codec ist in opcua_codec_test.cpp geprüft.
 
 # ---- encryption ------------------------------------------------------------------------------------
-encryption/check_encryption_aes128sha256rsaoaep.c	SecurityPolicy Aes128_Sha256_RsaOaep: rtoos bietet nur Basic256Sha256 (Sign, SignAndEncrypt) und None.
-encryption/check_encryption_aes256sha256rsapss.c	SecurityPolicy Aes256_Sha256_RsaPss: rtoos bietet nur Basic256Sha256 (Sign, SignAndEncrypt) und None.
-encryption/check_encryption_basic128rsa15.c	SecurityPolicy Basic128Rsa15 (veraltet, unsicher): rtoos bietet nur Basic256Sha256 und None.
-encryption/check_encryption_basic256.c	SecurityPolicy Basic256 (veraltet, SHA-1): rtoos bietet nur Basic256Sha256 und None.
-encryption/check_encryption_ecc*.c	ECC-SecurityPolicies (nistP256 u. a.): rtoos bietet für OPC UA nur Basic256Sha256 (RSA-2048) und None.
-encryption/check_ecc_config.c	ECC-SecurityPolicies (Konfiguration): rtoos bietet für OPC UA nur Basic256Sha256 und None.
+encryption/check_encryption_aes128sha256rsaoaep.c	SecurityPolicy Aes128_Sha256_RsaOaep: rto5s bietet nur Basic256Sha256 (Sign, SignAndEncrypt) und None.
+encryption/check_encryption_aes256sha256rsapss.c	SecurityPolicy Aes256_Sha256_RsaPss: rto5s bietet nur Basic256Sha256 (Sign, SignAndEncrypt) und None.
+encryption/check_encryption_basic128rsa15.c	SecurityPolicy Basic128Rsa15 (veraltet, unsicher): rto5s bietet nur Basic256Sha256 und None.
+encryption/check_encryption_basic256.c	SecurityPolicy Basic256 (veraltet, SHA-1): rto5s bietet nur Basic256Sha256 und None.
+encryption/check_encryption_ecc*.c	ECC-SecurityPolicies (nistP256 u. a.): rto5s bietet für OPC UA nur Basic256Sha256 (RSA-2048) und None.
+encryption/check_ecc_config.c	ECC-SecurityPolicies (Konfiguration): rto5s bietet für OPC UA nur Basic256Sha256 und None.
 encryption/check_openssl_aead.c	AEAD-Verfahren (AES-GCM/ChaCha20-Poly1305) der ECC-Policies im OpenSSL-Plugin von open62541; nicht Teil von Basic256Sha256.
-encryption/check_pubsub_securitypolicy_crypto.c	PubSub-Sicherheit (Part 14); PubSub ist nicht Teil von rtoos.
-encryption/check_certificategroup.c	Zertifikatsgruppen und Trustlist-Verwaltung von open62541; rtoos vertraut genau einer einkompilierten CA (rtoosCA).
-encryption/check_certificategroup_none.c	Zertifikatsgruppen und Trustlist-Verwaltung von open62541; rtoos vertraut genau einer einkompilierten CA (rtoosCA).
-encryption/check_update_certificate.c	Austausch des Server-Zertifikats zur Laufzeit (Push-Modell, Part 12); das rtoos-Zertifikat ist einkompiliert.
-encryption/check_update_trustlist.c	Änderung der Trustlist zur Laufzeit (Part 12); rtoos vertraut einer einkompilierten CA.
-encryption/check_gds_*.c	Global Discovery Server und Zertifikatsverwaltung (Part 12); nicht Teil von rtoos.
-encryption/check_csr_generation.c	Erzeugen eines Certificate Signing Request auf dem Gerät (Part 12); rtoos-Zertifikate entstehen bei der Übersetzung (tools/make_certs.py).
-encryption/check_cert_generation.c	Erzeugen selbstsignierter Zertifikate durch die open62541-Bibliothek; rtoos-Zertifikate entstehen bei der Übersetzung (tools/make_certs.py, von rtoosCA signiert).
-encryption/check_crl_validation.c	Sperrlisten (CRL): rtoos prüft Client-Zertifikate gegen die CA-Signatur und das Gültigkeitsdatum, ohne Sperrlisten.
-encryption/check_encryptedsecret.c	Verschlüsselte Benutzer-Geheimnisse (UserName-/IssuedToken, Part 4 7.36.2.3); rtoos bietet nur das Anonymous-Token an.
-encryption/check_username_connect_none.c	UserName-Token über einen None-Kanal; rtoos bietet nur das Anonymous-Token an.
-encryption/check_encryption_key_password.c	Passwortgeschützte private Schlüssel beim Laden; der rtoos-Schlüssel ist als DER einkompiliert.
-encryption/check_server_config_default.c	Default-Konfiguration eines open62541-Servers mit Verschlüsselung; rtoos konfiguriert zur Übersetzungszeit.
-encryption/check_crypto_coverage.c	Abdeckungstests der Krypto-Plugin-API von open62541 (Hilfsfunktionen, Fehlerpfade der Plugins); die rtoos-Krypto prüft Basic256Sha256Primitives gegen Referenzwerte.
-encryption/check_encryption_basic256sha256.c::encryption_connect_pem	Laden von Zertifikat und Schlüssel im PEM-Format durch den Client; rtoos-Schlüssel sind DER und einkompiliert.
-encryption/check_encryption_basic256sha256.c::securitypolicy_basic256sha256_null_cert_no_underflow	Interne Funktion der open62541-SecurityPolicy (Blockgröße ohne Zertifikat); rtoos lehnt ein OPN ohne Client-Zertifikat ab, bevor gerechnet wird.
-encryption/check_encryption_basic256sha256.c::transfer_detached_subscription_anonymous	TransferSubscriptions einer abgelösten Subscription; rtoos überträgt keine Subscriptions, sie enden mit ihrer Session.
+encryption/check_pubsub_securitypolicy_crypto.c	PubSub-Sicherheit (Part 14); PubSub ist nicht Teil von rto5s.
+encryption/check_certificategroup.c	Zertifikatsgruppen und Trustlist-Verwaltung von open62541; rto5s vertraut genau einer einkompilierten CA (rtoosCA).
+encryption/check_certificategroup_none.c	Zertifikatsgruppen und Trustlist-Verwaltung von open62541; rto5s vertraut genau einer einkompilierten CA (rtoosCA).
+encryption/check_update_certificate.c	Austausch des Server-Zertifikats zur Laufzeit (Push-Modell, Part 12); das rto5s-Zertifikat ist einkompiliert.
+encryption/check_update_trustlist.c	Änderung der Trustlist zur Laufzeit (Part 12); rto5s vertraut einer einkompilierten CA.
+encryption/check_gds_*.c	Global Discovery Server und Zertifikatsverwaltung (Part 12); nicht Teil von rto5s.
+encryption/check_csr_generation.c	Erzeugen eines Certificate Signing Request auf dem Gerät (Part 12); rto5s-Zertifikate entstehen bei der Übersetzung (tools/make_certs.py).
+encryption/check_cert_generation.c	Erzeugen selbstsignierter Zertifikate durch die open62541-Bibliothek; rto5s-Zertifikate entstehen bei der Übersetzung (tools/make_certs.py, von rtoosCA signiert).
+encryption/check_crl_validation.c	Sperrlisten (CRL): rto5s prüft Client-Zertifikate gegen die CA-Signatur und das Gültigkeitsdatum, ohne Sperrlisten.
+encryption/check_encryptedsecret.c	Verschlüsselte Benutzer-Geheimnisse (UserName-/IssuedToken, Part 4 7.36.2.3); rto5s bietet nur das Anonymous-Token an.
+encryption/check_username_connect_none.c	UserName-Token über einen None-Kanal; rto5s bietet nur das Anonymous-Token an.
+encryption/check_encryption_key_password.c	Passwortgeschützte private Schlüssel beim Laden; der rto5s-Schlüssel ist als DER einkompiliert.
+encryption/check_server_config_default.c	Default-Konfiguration eines open62541-Servers mit Verschlüsselung; rto5s konfiguriert zur Übersetzungszeit.
+encryption/check_crypto_coverage.c	Abdeckungstests der Krypto-Plugin-API von open62541 (Hilfsfunktionen, Fehlerpfade der Plugins); die rto5s-Krypto prüft Basic256Sha256Primitives gegen Referenzwerte.
+encryption/check_encryption_basic256sha256.c::encryption_connect_pem	Laden von Zertifikat und Schlüssel im PEM-Format durch den Client; rto5s-Schlüssel sind DER und einkompiliert.
+encryption/check_encryption_basic256sha256.c::securitypolicy_basic256sha256_null_cert_no_underflow	Interne Funktion der open62541-SecurityPolicy (Blockgröße ohne Zertifikat); rto5s lehnt ein OPN ohne Client-Zertifikat ab, bevor gerechnet wird.
+encryption/check_encryption_basic256sha256.c::transfer_detached_subscription_anonymous	TransferSubscriptions einer abgelösten Subscription; rto5s überträgt keine Subscriptions, sie enden mit ihrer Session.
 encryption/check_hmac_verify_constanttime.c::*Sha1*	HMAC-SHA1 gehört zu den veralteten Policies Basic128Rsa15/Basic256; Basic256Sha256 nutzt HMAC-SHA256 (portiert).
 encryption/check_hmac_verify_constanttime.c::*Sha384*	HMAC-SHA384 gehört zu den ECC-Policies; Basic256Sha256 nutzt HMAC-SHA256 (portiert).
-encryption/check_securitypolicy_crypto.c	Andere SecurityPolicies als Basic256Sha256; rtoos bietet nur Basic256Sha256 und None.
-encryption/check_cert_validation_client_response.c::testCreateSession*	Prüfungen der open62541-Client-Bibliothek an der CreateSession-Antwort des Servers; rtoos enthält keinen Client (die Antwort selbst prüft CreateSessionOnASignedChannelNeedsItsClientAndANonce).
+encryption/check_securitypolicy_crypto.c	Andere SecurityPolicies als Basic256Sha256; rto5s bietet nur Basic256Sha256 und None.
+encryption/check_cert_validation_client_response.c::testCreateSession*	Prüfungen der open62541-Client-Bibliothek an der CreateSession-Antwort des Servers; rto5s enthält keinen Client (die Antwort selbst prüft CreateSessionOnASignedChannelNeedsItsClientAndANonce).
 
 # ---- server ----------------------------------------------------------------------------------------
 
 # ---- server/check_services_view.c ----------------------------------------------------------------------
 server/check_services_view.c::Service_Browse_Recursive	Rekursives Browsen ist eine Server-API von open62541 (UA_Server_browseRecursive) ohne OPC-UA-Dienst; ein Client browst rekursiv über Browse/BrowseNext (portiert).
 server/check_services_view.c::View_BrowseRecursive_*	Rekursives Browsen ist eine Server-API von open62541 (UA_Server_browseRecursive) ohne OPC-UA-Dienst; ein Client browst rekursiv über Browse/BrowseNext (portiert).
-server/check_services_view.c::Service_Browse_Localization	Lokalisierte DisplayNames je nach LocaleIds der Session: rtoos-Knoten haben genau einen Text (en-US) in der constexpr-Tabelle.
-server/check_services_view.c::*_usesBorrowedNode	Interne Nodestore-Funktionen (Operation_BrowseWithNode mit ausgeliehenem Knoten); rtoos hat keinen Nodestore mit Ausleihen, der Adressraum ist konstant.
+server/check_services_view.c::Service_Browse_Localization	Lokalisierte DisplayNames je nach LocaleIds der Session: rto5s-Knoten haben genau einen Text (en-US) in der constexpr-Tabelle.
+server/check_services_view.c::*_usesBorrowedNode	Interne Nodestore-Funktionen (Operation_BrowseWithNode mit ausgeliehenem Knoten); rto5s hat keinen Nodestore mit Ausleihen, der Adressraum ist konstant.
 
 # ---- server/check_services_attributes.c -----------------------------------------------------------------
-server/check_services_attributes.c::ReadSingleServerAttribute	Liest ServerStatus/BuildInfo, eine Struktur (ExtensionObject); der rtoos-Server liefert nur Built-in-Typen und hat kein BuildInfo.
-server/check_services_attributes.c::ReadSingleDataSourceAttributeValueEmptyWithoutTimestamp	Schreibt über die Server-API einen leeren Wert in den Speicher des Servers; rtoos-Variablen haben keinen Speicher im Server (Callbacks oder Konstanten).
-server/check_services_attributes.c::*ValueRange*	Teilbereiche (NumericRange) von Array-Variablen; die rtoos-Variablen sind Skalare (Syntax und BadIndexRange*: IndexRangeAndDataEncoding).
-server/check_services_attributes.c::ReadSingleAttributeContainsNoLoopsWithoutTimestamp	Braucht einen View-Knoten; der rtoos-Adressraum hat keine Views (ContainsNoLoops auf anderen Klassen: AttributesOfOtherNodeClassesAreInvalid).
-server/check_services_attributes.c::ReadSingleAttribute*ExecutableWithoutTimestamp	Braucht einen Method-Knoten; der rtoos-Server hat keine Methoden (Call-Dienst fehlt; Executable auf Variablen: AttributesOfOtherNodeClassesAreInvalid).
-server/check_services_attributes.c::ReadSingleAttributeDataTypeDefinitionWithoutTimestamp	DataTypeDefinition strukturierter Typen (StructureDefinition/EnumDefinition); der rtoos-Server definiert keine strukturierten Typen (einfache Typen: ReadSingleAttributeDataTypeDefinitionForSimpleType).
-server/check_services_attributes.c::ReadStructureDataTypeDefinitionOwnsTransferredContent	DataTypeDefinition strukturierter Typen (StructureDefinition/EnumDefinition); der rtoos-Server definiert keine strukturierten Typen (einfache Typen: ReadSingleAttributeDataTypeDefinitionForSimpleType).
-server/check_services_attributes.c::ReadStructureDataTypeDefinitionBaseDataType	DataTypeDefinition strukturierter Typen (StructureDefinition/EnumDefinition); der rtoos-Server definiert keine strukturierten Typen (einfache Typen: ReadSingleAttributeDataTypeDefinitionForSimpleType).
-server/check_services_attributes.c::ReadEnumDataTypeDefinitionOwnsTransferredContent	DataTypeDefinition eines Enum-Typs; der rtoos-Server definiert keine Enum-Typen.
-server/check_services_attributes.c::WriteSingleAttributeDisplayName	Schreibt DisplayName; der rtoos-Adressraum liegt konstant im Flash, nur Value ist schreibbar (WriteMask 0, geprüft in attributeWritePermissionPreservesRejectedValue).
+server/check_services_attributes.c::ReadSingleServerAttribute	Liest ServerStatus/BuildInfo, eine Struktur (ExtensionObject); der rto5s-Server liefert nur Built-in-Typen und hat kein BuildInfo.
+server/check_services_attributes.c::ReadSingleDataSourceAttributeValueEmptyWithoutTimestamp	Schreibt über die Server-API einen leeren Wert in den Speicher des Servers; rto5s-Variablen haben keinen Speicher im Server (Callbacks oder Konstanten).
+server/check_services_attributes.c::*ValueRange*	Teilbereiche (NumericRange) von Array-Variablen; die rto5s-Variablen sind Skalare (Syntax und BadIndexRange*: IndexRangeAndDataEncoding).
+server/check_services_attributes.c::ReadSingleAttributeContainsNoLoopsWithoutTimestamp	Braucht einen View-Knoten; der rto5s-Adressraum hat keine Views (ContainsNoLoops auf anderen Klassen: AttributesOfOtherNodeClassesAreInvalid).
+server/check_services_attributes.c::ReadSingleAttribute*ExecutableWithoutTimestamp	Braucht einen Method-Knoten; der rto5s-Server hat keine Methoden (Call-Dienst fehlt; Executable auf Variablen: AttributesOfOtherNodeClassesAreInvalid).
+server/check_services_attributes.c::ReadSingleAttributeDataTypeDefinitionWithoutTimestamp	DataTypeDefinition strukturierter Typen (StructureDefinition/EnumDefinition); der rto5s-Server definiert keine strukturierten Typen (einfache Typen: ReadSingleAttributeDataTypeDefinitionForSimpleType).
+server/check_services_attributes.c::ReadStructureDataTypeDefinitionOwnsTransferredContent	DataTypeDefinition strukturierter Typen (StructureDefinition/EnumDefinition); der rto5s-Server definiert keine strukturierten Typen (einfache Typen: ReadSingleAttributeDataTypeDefinitionForSimpleType).
+server/check_services_attributes.c::ReadStructureDataTypeDefinitionBaseDataType	DataTypeDefinition strukturierter Typen (StructureDefinition/EnumDefinition); der rto5s-Server definiert keine strukturierten Typen (einfache Typen: ReadSingleAttributeDataTypeDefinitionForSimpleType).
+server/check_services_attributes.c::ReadEnumDataTypeDefinitionOwnsTransferredContent	DataTypeDefinition eines Enum-Typs; der rto5s-Server definiert keine Enum-Typen.
+server/check_services_attributes.c::WriteSingleAttributeDisplayName	Schreibt DisplayName; der rto5s-Adressraum liegt konstant im Flash, nur Value ist schreibbar (WriteMask 0, geprüft in attributeWritePermissionPreservesRejectedValue).
 server/check_services_attributes.c::WriteSingleAttributeDescription	Schreibt Description; nur Value ist schreibbar (WriteMask 0, attributeWritePermissionPreservesRejectedValue).
 server/check_services_attributes.c::WriteSingleAttributeWriteMask	Schreibt WriteMask; nur Value ist schreibbar (WriteMask 0, attributeWritePermissionPreservesRejectedValue).
 server/check_services_attributes.c::WriteSingleAttributeValueRank	Schreibt ValueRank; nur Value ist schreibbar (WriteMask 0, attributeWritePermissionPreservesRejectedValue).
 server/check_services_attributes.c::WriteSingleAttributeAccessLevel*	Schreibt AccessLevel(Ex); nur Value ist schreibbar (WriteMask 0, attributeWritePermissionPreservesRejectedValue).
 server/check_services_attributes.c::WriteSingleAttributeMinimumSamplingInterval	Schreibt MinimumSamplingInterval; nur Value ist schreibbar (WriteMask 0, attributeWritePermissionPreservesRejectedValue).
 server/check_services_attributes.c::WriteSingleAttributeHistorizing	Schreibt Historizing; nur Value ist schreibbar (WriteMask 0, attributeWritePermissionPreservesRejectedValue).
-server/check_services_attributes.c::WriteSingleAttributeValueEnum	Variable eines Enum-Datentyps; der rtoos-Server definiert keine Enum-Typen.
-server/check_services_attributes.c::WriteSingleAttributeStringToByteArray	Schreibt einen String in ein Byte-Array; die rtoos-Variablen sind Skalare (Arrays: WriteOfAnArrayIsATypeMismatch).
-server/check_services_attributes.c::SwitchDataSourceToInternalDoesNotRead	Schaltet über die Server-API zwischen DataSource und internem Speicher um; rtoos-Knoten sind konstant (Callback oder Konstante).
-server/check_services_attributes.c::Check*Locali*	Mehrsprachige DisplayNames/Descriptions; rtoos-Knoten haben genau einen Text (en-US) in der constexpr-Tabelle.
-server/check_services_attributes.c::CheckNullAndEmptyLocale	Mehrsprachige DisplayNames über die Server-API; rtoos-Knoten haben genau einen Text in der constexpr-Tabelle.
-server/check_services_attributes.c::WriteObjectProperty	Schreibt eine Property über die Server-API; der rtoos-Server hat keine schreibbaren Properties (Lesen und NotFound portiert).
-server/check_services_attributes.c::WriteObjectProperty_Scalar	Schreibt eine Property über die Server-API; der rtoos-Server hat keine schreibbaren Properties (Lesen und NotFound portiert).
-server/check_services_attributes.c::WriteDataValueUncertainStatus	Speichert einen Status zum Wert; rtoos-Werte haben keinen gespeicherten Status (StatusWrite fehlt, valueStatusAndTimestampNeedSeparatePermission).
-server/check_services_attributes.c::Write*_Success	Schreibt feste Attribute über die Server-API (UA_Server_write*); der rtoos-Adressraum liegt konstant im Flash, nur Value ist schreibbar.
-server/check_services_attributes.c::ReadRequestsAttributeFromNodestore	Prüft, welche Attribute der Nodestore von open62541 lädt (Attributmaske); rtoos hat keinen Nodestore.
+server/check_services_attributes.c::WriteSingleAttributeValueEnum	Variable eines Enum-Datentyps; der rto5s-Server definiert keine Enum-Typen.
+server/check_services_attributes.c::WriteSingleAttributeStringToByteArray	Schreibt einen String in ein Byte-Array; die rto5s-Variablen sind Skalare (Arrays: WriteOfAnArrayIsATypeMismatch).
+server/check_services_attributes.c::SwitchDataSourceToInternalDoesNotRead	Schaltet über die Server-API zwischen DataSource und internem Speicher um; rto5s-Knoten sind konstant (Callback oder Konstante).
+server/check_services_attributes.c::Check*Locali*	Mehrsprachige DisplayNames/Descriptions; rto5s-Knoten haben genau einen Text (en-US) in der constexpr-Tabelle.
+server/check_services_attributes.c::CheckNullAndEmptyLocale	Mehrsprachige DisplayNames über die Server-API; rto5s-Knoten haben genau einen Text in der constexpr-Tabelle.
+server/check_services_attributes.c::WriteObjectProperty	Schreibt eine Property über die Server-API; der rto5s-Server hat keine schreibbaren Properties (Lesen und NotFound portiert).
+server/check_services_attributes.c::WriteObjectProperty_Scalar	Schreibt eine Property über die Server-API; der rto5s-Server hat keine schreibbaren Properties (Lesen und NotFound portiert).
+server/check_services_attributes.c::WriteDataValueUncertainStatus	Speichert einen Status zum Wert; rto5s-Werte haben keinen gespeicherten Status (StatusWrite fehlt, valueStatusAndTimestampNeedSeparatePermission).
+server/check_services_attributes.c::Write*_Success	Schreibt feste Attribute über die Server-API (UA_Server_write*); der rto5s-Adressraum liegt konstant im Flash, nur Value ist schreibbar.
+server/check_services_attributes.c::ReadRequestsAttributeFromNodestore	Prüft, welche Attribute der Nodestore von open62541 lädt (Attributmaske); rto5s hat keinen Nodestore.
 
 # ---- server/check_session.c, check_session_errorpaths.c ---------------------------------------------------------
 server/check_session.c::Session_init_ShallWork	Initialisierung der internen Session-Struktur von open62541.
 server/check_session.c::Session_updateLifetime_ShallWork	Interne Lebensdauer-Funktion von open62541 (das Verhalten, Timeout bei Inaktivität, prüft Client_activateSessionTimeout).
-server/check_session.c::Session_shutdownCleansSessionBeforeStopped	Herunterfahren des open62541-Servers mit Access-Control-Callbacks; rtoos hat weder Shutdown-Phasen noch Access-Control-Plugins.
-server/check_session.c::Session_*Callback*	Callbacks der open62541-Server-API (Session-Benachrichtigungen, Dienst-Beginn); rtoos hat keine solchen Erweiterungspunkte.
-server/check_session.c::Session_accessControl*	Access-Control-Plugins von open62541; rtoos hat eine feste Regel (None: nur lesen, Basic256Sha256 mit CA-Zertifikat: alles).
-server/check_session.c::Session_*NotificationCloseReturnsSessionClosed	Schließt eine Session aus einem open62541-Callback heraus; rtoos hat keine Session-Callbacks.
-server/check_session.c::Session_closedAttachedSessionDoesNotStallUacpTeardown	Abbau der open62541-Event-Loop mit angehängter Session; rtoos bindet Session und Verbindung fest, sie enden gemeinsam.
-server/check_session.c::Session_*SessionAttribute*	Session-Attribute (Schlüssel/Wert pro Session) der open62541-Server-API; keine Entsprechung in rtoos.
+server/check_session.c::Session_shutdownCleansSessionBeforeStopped	Herunterfahren des open62541-Servers mit Access-Control-Callbacks; rto5s hat weder Shutdown-Phasen noch Access-Control-Plugins.
+server/check_session.c::Session_*Callback*	Callbacks der open62541-Server-API (Session-Benachrichtigungen, Dienst-Beginn); rto5s hat keine solchen Erweiterungspunkte.
+server/check_session.c::Session_accessControl*	Access-Control-Plugins von open62541; rto5s hat eine feste Regel (None: nur lesen, Basic256Sha256 mit CA-Zertifikat: alles).
+server/check_session.c::Session_*NotificationCloseReturnsSessionClosed	Schließt eine Session aus einem open62541-Callback heraus; rto5s hat keine Session-Callbacks.
+server/check_session.c::Session_closedAttachedSessionDoesNotStallUacpTeardown	Abbau der open62541-Event-Loop mit angehängter Session; rto5s bindet Session und Verbindung fest, sie enden gemeinsam.
+server/check_session.c::Session_*SessionAttribute*	Session-Attribute (Schlüssel/Wert pro Session) der open62541-Server-API; keine Entsprechung in rto5s.
 server/check_session_errorpaths.c::Session_maxSessions_limit_*	Eine Session je Verbindung: die Grenze ist die Zahl der Verbindungen (OpcUaServer MaxClients), ihre Verdrängung regelt TcpServer (tcp_server_test.cpp).
-server/check_session_errorpaths.c::Session_attribute_*	Session-Attribute der open62541-Server-API; keine Entsprechung in rtoos.
-server/check_session_errorpaths.c::Session_protectedAttributes	Session-Attribute der open62541-Server-API; keine Entsprechung in rtoos.
-server/check_session_errorpaths.c::Session_notificationCallback_fires	Session-Callbacks der open62541-Server-API; keine Entsprechung in rtoos.
-server/check_session_errorpaths.c::Server_closeSession_helper	Schließt eine Session über die Server-API (UA_Server_closeSession); rtoos schließt Sessions nur über CloseSession oder Timeout.
-server/check_session_errorpaths.c::Session_unactivated_doesNotPinChannel	Bindung nicht aktivierter Sessions an Kanäle in open62541 (mehrere Sessions je Kanal); bei rtoos gehört genau eine Session zu einer Verbindung.
-server/check_session_errorpaths.c::Session_close_preserveSubscriptions_flag	CloseSession mit deleteSubscriptions=false hebt Subscriptions für eine Übertragung auf; rtoos überträgt keine Subscriptions (TransferSubscriptions fehlt), sie enden mit der Session.
+server/check_session_errorpaths.c::Session_attribute_*	Session-Attribute der open62541-Server-API; keine Entsprechung in rto5s.
+server/check_session_errorpaths.c::Session_protectedAttributes	Session-Attribute der open62541-Server-API; keine Entsprechung in rto5s.
+server/check_session_errorpaths.c::Session_notificationCallback_fires	Session-Callbacks der open62541-Server-API; keine Entsprechung in rto5s.
+server/check_session_errorpaths.c::Server_closeSession_helper	Schließt eine Session über die Server-API (UA_Server_closeSession); rto5s schließt Sessions nur über CloseSession oder Timeout.
+server/check_session_errorpaths.c::Session_unactivated_doesNotPinChannel	Bindung nicht aktivierter Sessions an Kanäle in open62541 (mehrere Sessions je Kanal); bei rto5s gehört genau eine Session zu einer Verbindung.
+server/check_session_errorpaths.c::Session_close_preserveSubscriptions_flag	CloseSession mit deleteSubscriptions=false hebt Subscriptions für eine Übertragung auf; rto5s überträgt keine Subscriptions (TransferSubscriptions fehlt), sie enden mit der Session.
 
 # ---- top-level: encoding and SecureChannel internals ----------------------------------------------------------------
-check_chunking.c	Aufteilung einer Nachricht in mehrere Chunks: rtoos handelt MaxChunkCount 1 aus (Acknowledge) und lehnt Nachrichten aus mehreren Chunks ab; jede Antwort passt in einen Chunk (8192 Byte).
-check_types_builtin_variant.c	Funktionen der open62541-Typ-API (Variant-Bereiche, Kopien, Ordnung, DataType-Suche, DiagnosticInfo-Strukturen, StatusCode-Hilfen); der rtoos-Codec ist in opcua_codec_test.cpp geprüft.
-check_encoding_roundtrip.c::json_*	JSON-Encoding (Part 6 5.4); rtoos implementiert nur das binäre Encoding.
-check_encoding_roundtrip.c::xml_*	XML-Encoding (Part 6 5.3); rtoos implementiert nur das binäre Encoding.
-check_encoding_roundtrip.c::server_config_ops	Konfigurations-API von open62541; rtoos konfiguriert zur Übersetzungszeit.
-check_encoding_roundtrip.c::type_operations	Typ-API von open62541 (Kopieren, Löschen, Vergleichen dynamischer Typen); rtoos hat keine dynamischen Typen.
-check_encoding_roundtrip.c::nodeId_hash_order	Hash und Ordnung von NodeIds für den open62541-Nodestore; rtoos sucht linear in einer konstanten Tabelle.
-check_encoding_roundtrip.c::variant_copyRange_test	Teilbereiche von Variant-Arrays (UA_Variant_copyRange); rtoos-Variablen sind Skalare.
-check_types_builtin_binary.c::binary_datavalue_pico_clamp	Begrenzung der Picosekunden beim Kodieren; rtoos sendet keine Picosekunden (beim Dekodieren übersprungen: binary_datavalue_and_diagnosticinfo_are_skipped).
-check_types_builtin_binary.c::binary_calc*	Größenberechnung der generischen open62541-Kodierung (UA_calcSizeBinary); rtoos kodiert direkt in einen festen Puffer und prüft den Platz beim Schreiben.
-check_types_builtin_binary.c::binary_encode_*	Fehlerpfade der generischen open62541-Kodier-API (Null-Quellen, Null-Typen, vorab allozierte Puffer); keine Entsprechung im rtoos-Codec.
-check_types_builtin_binary.c::binary_decimal_notImplemented	Datentyp Decimal; den kennt rtoos nicht (wird als nicht unterstützter Wert übersprungen).
-check_types_builtin_binary.c::binary_decode_customAllocator	Eigene Speicherallokatoren beim Dekodieren; rtoos dekodiert ohne Heap (Views auf die Nachricht).
-check_types_builtin_binary.c::binary_expandednodeid_namespaceMapping	Namespace-Zuordnung zwischen Client und Server beim Dekodieren; rtoos hat feste Namespaces 0 und 1.
-check_types_builtin_binary.c::binary_variant_customArrayTypeLookup	Benutzerdefinierte Typen in Arrays; rtoos kennt nur die eingebauten Typen und überspringt Arrays.
-check_types_builtin_binary.c::binary_variant_preserveXmlExtensionObjectArray	Erhalt von XML-ExtensionObjects in Arrays beim Umkodieren; rtoos überspringt Arrays und ExtensionObjects.
-check_types_builtin_binary.c::binary_extensionObject_missingContent	Dekodieren von ExtensionObjects bekannter Strukturtypen in Objekte; rtoos überspringt ExtensionObjects (binary_extensionobjects_are_skipped).
-check_types_builtin_binary.c::binary_extensionObject_declaredLengthMismatch	Dekodieren von ExtensionObjects bekannter Strukturtypen in Objekte; rtoos überspringt ExtensionObjects anhand der Länge.
-check_types_builtin_binary.c::binary_union_noSelection	Union-Typen (Part 6 5.2.7); rtoos kennt keine Union-Typen.
-check_types_builtin_binary.c::binary_variant_dimensionOverflowOnEncode	Kodieren mehrdimensionaler Arrays; rtoos sendet nur eindimensionale Arrays (ArrayDimensions, NamespaceArray).
-check_types_builtin_binary.c::binary_find_datatype_by_binary	DataType-Suche anhand der Binärkodierung; rtoos hat keine Typbeschreibungen zur Laufzeit.
-check_types_builtin_binary.c::binary_variant_enum	Enum-Werte im Variant; rtoos definiert keine Enum-Typen.
-check_types_builtin_binary.c::binary_readrequest	Generische Strukturkodierung; rtoos kodiert jede Dienst-Struktur im Dienst selbst (geprüft durch die Service-Tests, hier: opcua_o6_attributes_test.cpp).
-check_types_builtin_binary.c::binary_writerequest	Generische Strukturkodierung; rtoos kodiert jede Dienst-Struktur im Dienst selbst (opcua_o6_attributes_test.cpp).
-check_types_builtin_binary.c::binary_browse*	Generische Strukturkodierung; rtoos kodiert jede Dienst-Struktur im Dienst selbst (opcua_o6_view_test.cpp).
-check_types_builtin_binary.c::binary_applicationdescription	Generische Strukturkodierung; rtoos kodiert die ApplicationDescription selbst (client_find_servers, GetEndpoints-Test).
-check_types_builtin_binary.c::binary_endpointdescription	Generische Strukturkodierung; rtoos kodiert die EndpointDescription selbst (GetEndpointsOffersBasic256Sha256AndNone dekodiert sie vollständig).
-check_types_builtin_binary.c::binary_callrequest	CallRequest (Methoden); rtoos hat keine Methoden.
-check_types_builtin_binary.c::binary_*subscriptionrequest	Generische Strukturkodierung; rtoos dekodiert die Subscription-Dienste selbst (opcua_o6_subscriptions_test.cpp).
+check_chunking.c	Aufteilung einer Nachricht in mehrere Chunks: rto5s handelt MaxChunkCount 1 aus (Acknowledge) und lehnt Nachrichten aus mehreren Chunks ab; jede Antwort passt in einen Chunk (8192 Byte).
+check_types_builtin_variant.c	Funktionen der open62541-Typ-API (Variant-Bereiche, Kopien, Ordnung, DataType-Suche, DiagnosticInfo-Strukturen, StatusCode-Hilfen); der rto5s-Codec ist in opcua_codec_test.cpp geprüft.
+check_encoding_roundtrip.c::json_*	JSON-Encoding (Part 6 5.4); rto5s implementiert nur das binäre Encoding.
+check_encoding_roundtrip.c::xml_*	XML-Encoding (Part 6 5.3); rto5s implementiert nur das binäre Encoding.
+check_encoding_roundtrip.c::server_config_ops	Konfigurations-API von open62541; rto5s konfiguriert zur Übersetzungszeit.
+check_encoding_roundtrip.c::type_operations	Typ-API von open62541 (Kopieren, Löschen, Vergleichen dynamischer Typen); rto5s hat keine dynamischen Typen.
+check_encoding_roundtrip.c::nodeId_hash_order	Hash und Ordnung von NodeIds für den open62541-Nodestore; rto5s sucht linear in einer konstanten Tabelle.
+check_encoding_roundtrip.c::variant_copyRange_test	Teilbereiche von Variant-Arrays (UA_Variant_copyRange); rto5s-Variablen sind Skalare.
+check_types_builtin_binary.c::binary_datavalue_pico_clamp	Begrenzung der Picosekunden beim Kodieren; rto5s sendet keine Picosekunden (beim Dekodieren übersprungen: binary_datavalue_and_diagnosticinfo_are_skipped).
+check_types_builtin_binary.c::binary_calc*	Größenberechnung der generischen open62541-Kodierung (UA_calcSizeBinary); rto5s kodiert direkt in einen festen Puffer und prüft den Platz beim Schreiben.
+check_types_builtin_binary.c::binary_encode_*	Fehlerpfade der generischen open62541-Kodier-API (Null-Quellen, Null-Typen, vorab allozierte Puffer); keine Entsprechung im rto5s-Codec.
+check_types_builtin_binary.c::binary_decimal_notImplemented	Datentyp Decimal; den kennt rto5s nicht (wird als nicht unterstützter Wert übersprungen).
+check_types_builtin_binary.c::binary_decode_customAllocator	Eigene Speicherallokatoren beim Dekodieren; rto5s dekodiert ohne Heap (Views auf die Nachricht).
+check_types_builtin_binary.c::binary_expandednodeid_namespaceMapping	Namespace-Zuordnung zwischen Client und Server beim Dekodieren; rto5s hat feste Namespaces 0 und 1.
+check_types_builtin_binary.c::binary_variant_customArrayTypeLookup	Benutzerdefinierte Typen in Arrays; rto5s kennt nur die eingebauten Typen und überspringt Arrays.
+check_types_builtin_binary.c::binary_variant_preserveXmlExtensionObjectArray	Erhalt von XML-ExtensionObjects in Arrays beim Umkodieren; rto5s überspringt Arrays und ExtensionObjects.
+check_types_builtin_binary.c::binary_extensionObject_missingContent	Dekodieren von ExtensionObjects bekannter Strukturtypen in Objekte; rto5s überspringt ExtensionObjects (binary_extensionobjects_are_skipped).
+check_types_builtin_binary.c::binary_extensionObject_declaredLengthMismatch	Dekodieren von ExtensionObjects bekannter Strukturtypen in Objekte; rto5s überspringt ExtensionObjects anhand der Länge.
+check_types_builtin_binary.c::binary_union_noSelection	Union-Typen (Part 6 5.2.7); rto5s kennt keine Union-Typen.
+check_types_builtin_binary.c::binary_variant_dimensionOverflowOnEncode	Kodieren mehrdimensionaler Arrays; rto5s sendet nur eindimensionale Arrays (ArrayDimensions, NamespaceArray).
+check_types_builtin_binary.c::binary_find_datatype_by_binary	DataType-Suche anhand der Binärkodierung; rto5s hat keine Typbeschreibungen zur Laufzeit.
+check_types_builtin_binary.c::binary_variant_enum	Enum-Werte im Variant; rto5s definiert keine Enum-Typen.
+check_types_builtin_binary.c::binary_readrequest	Generische Strukturkodierung; rto5s kodiert jede Dienst-Struktur im Dienst selbst (geprüft durch die Service-Tests, hier: opcua_o6_attributes_test.cpp).
+check_types_builtin_binary.c::binary_writerequest	Generische Strukturkodierung; rto5s kodiert jede Dienst-Struktur im Dienst selbst (opcua_o6_attributes_test.cpp).
+check_types_builtin_binary.c::binary_browse*	Generische Strukturkodierung; rto5s kodiert jede Dienst-Struktur im Dienst selbst (opcua_o6_view_test.cpp).
+check_types_builtin_binary.c::binary_applicationdescription	Generische Strukturkodierung; rto5s kodiert die ApplicationDescription selbst (client_find_servers, GetEndpoints-Test).
+check_types_builtin_binary.c::binary_endpointdescription	Generische Strukturkodierung; rto5s kodiert die EndpointDescription selbst (GetEndpointsOffersBasic256Sha256AndNone dekodiert sie vollständig).
+check_types_builtin_binary.c::binary_callrequest	CallRequest (Methoden); rto5s hat keine Methoden.
+check_types_builtin_binary.c::binary_*subscriptionrequest	Generische Strukturkodierung; rto5s dekodiert die Subscription-Dienste selbst (opcua_o6_subscriptions_test.cpp).
 check_securechannel.c::SecureChannel_initAndDelete	Lebenszyklus der internen SecureChannel-Struktur von open62541.
-check_securechannel.c::SecureChannel_sendAsymmetricOPNMessage_*	Interne Sendefunktion der open62541-SecureChannel-Schicht; das OPN des rtoos-Servers prüfen die Ende-zu-Ende-Tests (open_basic entschlüsselt und verifiziert jede OPN-Antwort).
-check_securechannel.c::Securechannel_sendAsymmetricOPNMessage_extraPaddingPresentWhenKeyLargerThan2048Bits	ExtraPadding für RSA-Schlüssel über 2048 Bit; rtoos ist auf RSA-2048 festgelegt.
+check_securechannel.c::SecureChannel_sendAsymmetricOPNMessage_*	Interne Sendefunktion der open62541-SecureChannel-Schicht; das OPN des rto5s-Servers prüfen die Ende-zu-Ende-Tests (open_basic entschlüsselt und verifiziert jede OPN-Antwort).
+check_securechannel.c::Securechannel_sendAsymmetricOPNMessage_extraPaddingPresentWhenKeyLargerThan2048Bits	ExtraPadding für RSA-Schlüssel über 2048 Bit; rto5s ist auf RSA-2048 festgelegt.
 check_securechannel.c::SecureChannel_sendSymmetricMessage_invalidParameters	Parameterprüfung der internen open62541-Sendefunktion.
-check_securechannel.c::SecureChannel_receiveSymmetricMessage_minimumPayload	Interne Empfangsfunktion von open62541; zu kurze Nachrichten deckt bei rtoos der Mutations-Fuzzer ab (MutatedMessagesKeepTheServerHealthy).
-check_securechannel.c::SecureChannel_renewal*	Überlappung von altem und neuem Token beim Renew: rtoos schaltet mit der OPN-Antwort sofort auf den neuen Token um (alte Tokens werden nicht weiter angenommen).
+check_securechannel.c::SecureChannel_receiveSymmetricMessage_minimumPayload	Interne Empfangsfunktion von open62541; zu kurze Nachrichten deckt bei rto5s der Mutations-Fuzzer ab (MutatedMessagesKeepTheServerHealthy).
+check_securechannel.c::SecureChannel_renewal*	Überlappung von altem und neuem Token beim Renew: rto5s schaltet mit der OPN-Antwort sofort auf den neuen Token um (alte Tokens werden nicht weiter angenommen).
 check_securechannel.c::SecureChannel_firstTokenRejectsPlaceholder	Platzhalter-Token im Zustand des open62541-Clients.
-check_securechannel.c::SecureChannel_serverTimeoutRotatesToken	Token-Wechsel nach Ablauf der Lebensdauer in open62541; rtoos erneuert Tokens nur auf Anforderung des Clients (Renew).
+check_securechannel.c::SecureChannel_serverTimeoutRotatesToken	Token-Wechsel nach Ablauf der Lebensdauer in open62541; rto5s erneuert Tokens nur auf Anforderung des Clients (Renew).
 check_securechannel.c::SecureChannel_signedRenewalSequence	Ablauf signierter Renew-Nachrichten im open62541-Client; die Server-Seite prüft Client_renewSecureChannel und OpenSecureChannel_renew_nonceReuse_rejected.
-check_securechannel.c::SecureChannel_assemblePartialChunks	Zusammensetzen mehrerer Chunks; rtoos verarbeitet nur Nachrichten aus einem Chunk.
-check_securechannel.c::SecureChannel_countFinalChunkAgainstLimit	Zusammensetzen mehrerer Chunks; rtoos verarbeitet nur Nachrichten aus einem Chunk.
-check_securechannel.c::SecureChannel_maxMessageSizeOverride_*	Laufzeit-Konfiguration der maximalen Nachrichtengröße in open62541; rtoos hat feste 8192 Byte (MessageLargerThanTheBufferClosesTheConnection).
-check_securechannel.c::SecureChannel_IKMChaining_prependChainsOnRenewal	Schlüsselverkettung der ECC-Policies beim Renew; rtoos bietet nur Basic256Sha256.
-check_securechannel.c::SecureChannel_XDH_*	Schlüsselaustausch der ECC-Policies (XDH); rtoos bietet nur Basic256Sha256.
-check_securechannel_unit.c::setSecurityMode_noPolicy_rejected	Interne Konfiguration eines open62541-Kanals ohne Policy; rtoos legt Policy und Modus im OPN fest.
-check_securechannel_unit.c::setSecurityPolicy*	Interne Konfiguration der SecurityPolicy eines open62541-Kanals; rtoos wählt die Policy im OPN (None oder Basic256Sha256).
-check_securechannel_unit.c::processHELACK_lowProtocolVersion_capsVersion	Aushandeln einer älteren Protokollversion durch den open62541-Client; der rtoos-Server antwortet immer mit Version 0.
-check_securechannel_unit.c::processHELACK_maxMessageSizeTooSmall_returnsBad	Prüfung der MaxMessageSize im Acknowledge auf Client-Seite; der rtoos-Server sendet MaxMessageSize 8192.
-check_securechannel_unit.c::deleteBuffered_*	Puffer der open62541-Netzwerkschicht für unvollständige Chunks; rtoos puffert im OpcUaServer (Framing-Tests).
-check_securechannel_unit.c::loadBuffer_*	Puffer der open62541-Netzwerkschicht für unvollständige Chunks; rtoos puffert im OpcUaServer (Framing-Tests).
+check_securechannel.c::SecureChannel_assemblePartialChunks	Zusammensetzen mehrerer Chunks; rto5s verarbeitet nur Nachrichten aus einem Chunk.
+check_securechannel.c::SecureChannel_countFinalChunkAgainstLimit	Zusammensetzen mehrerer Chunks; rto5s verarbeitet nur Nachrichten aus einem Chunk.
+check_securechannel.c::SecureChannel_maxMessageSizeOverride_*	Laufzeit-Konfiguration der maximalen Nachrichtengröße in open62541; rto5s hat feste 8192 Byte (MessageLargerThanTheBufferClosesTheConnection).
+check_securechannel.c::SecureChannel_IKMChaining_prependChainsOnRenewal	Schlüsselverkettung der ECC-Policies beim Renew; rto5s bietet nur Basic256Sha256.
+check_securechannel.c::SecureChannel_XDH_*	Schlüsselaustausch der ECC-Policies (XDH); rto5s bietet nur Basic256Sha256.
+check_securechannel_unit.c::setSecurityMode_noPolicy_rejected	Interne Konfiguration eines open62541-Kanals ohne Policy; rto5s legt Policy und Modus im OPN fest.
+check_securechannel_unit.c::setSecurityPolicy*	Interne Konfiguration der SecurityPolicy eines open62541-Kanals; rto5s wählt die Policy im OPN (None oder Basic256Sha256).
+check_securechannel_unit.c::processHELACK_lowProtocolVersion_capsVersion	Aushandeln einer älteren Protokollversion durch den open62541-Client; der rto5s-Server antwortet immer mit Version 0.
+check_securechannel_unit.c::processHELACK_maxMessageSizeTooSmall_returnsBad	Prüfung der MaxMessageSize im Acknowledge auf Client-Seite; der rto5s-Server sendet MaxMessageSize 8192.
+check_securechannel_unit.c::deleteBuffered_*	Puffer der open62541-Netzwerkschicht für unvollständige Chunks; rto5s puffert im OpcUaServer (Framing-Tests).
+check_securechannel_unit.c::loadBuffer_*	Puffer der open62541-Netzwerkschicht für unvollständige Chunks; rto5s puffert im OpcUaServer (Framing-Tests).
 check_securechannel_unit.c::isConnected_*	Zustandsabfrage der internen SecureChannel-Struktur von open62541.
 check_securechannel_unit.c::clear_emptyChannel_doesNotCrash	Lebenszyklus der internen SecureChannel-Struktur von open62541.
-check_securechannel_unit.c::shutdown_*	Herunterfahren der internen SecureChannel-Struktur von open62541; rtoos schließt über die TCP-Verbindung.
+check_securechannel_unit.c::shutdown_*	Herunterfahren der internen SecureChannel-Struktur von open62541; rto5s schließt über die TCP-Verbindung.
 
 # ---- server: subscriptions ----------------------------------------------------------------------------------------------
-server/check_services_subscriptions.c::Server_deleteSubscription_closeSessionFromMonitoredItemCallback	Callbacks der open62541-Server-API (Subscription-/MonitoredItem-/Session-Ereignisse); rtoos hat keine solchen Erweiterungspunkte.
-server/check_services_subscriptions.c::Server_deleteSubscription_callbackSeesConsistentIndex	Callbacks der open62541-Server-API (Subscription-/MonitoredItem-/Session-Ereignisse); rtoos hat keine solchen Erweiterungspunkte.
-server/check_services_subscriptions.c::Server_createSubscription_notificationCallback	Callbacks der open62541-Server-API (Subscription-/MonitoredItem-/Session-Ereignisse); rtoos hat keine solchen Erweiterungspunkte.
-server/check_services_subscriptions.c::Server_closeSessionFromMonitoredItemCreated	Callbacks der open62541-Server-API (Subscription-/MonitoredItem-/Session-Ereignisse); rtoos hat keine solchen Erweiterungspunkte.
+server/check_services_subscriptions.c::Server_deleteSubscription_closeSessionFromMonitoredItemCallback	Callbacks der open62541-Server-API (Subscription-/MonitoredItem-/Session-Ereignisse); rto5s hat keine solchen Erweiterungspunkte.
+server/check_services_subscriptions.c::Server_deleteSubscription_callbackSeesConsistentIndex	Callbacks der open62541-Server-API (Subscription-/MonitoredItem-/Session-Ereignisse); rto5s hat keine solchen Erweiterungspunkte.
+server/check_services_subscriptions.c::Server_createSubscription_notificationCallback	Callbacks der open62541-Server-API (Subscription-/MonitoredItem-/Session-Ereignisse); rto5s hat keine solchen Erweiterungspunkte.
+server/check_services_subscriptions.c::Server_closeSessionFromMonitoredItemCreated	Callbacks der open62541-Server-API (Subscription-/MonitoredItem-/Session-Ereignisse); rto5s hat keine solchen Erweiterungspunkte.
 server/check_services_subscriptions.c::Server_transfer*	TransferSubscriptions (Subscriptions einer anderen Session übernehmen) ist nicht umgesetzt: eine Session je Verbindung, Subscriptions enden mit ihrer Session.
 server/check_services_subscriptions.c::Server_subscriptionSurvivesSessionTimeoutTransferableToSameUser	TransferSubscriptions (Subscriptions einer anderen Session übernehmen) ist nicht umgesetzt: eine Session je Verbindung, Subscriptions enden mit ihrer Session.
 server/check_services_subscriptions.c::Server_detachedSubscription_anonymousInsecureNotTransferable	TransferSubscriptions (Subscriptions einer anderen Session übernehmen) ist nicht umgesetzt: eine Session je Verbindung, Subscriptions enden mit ihrer Session.
 server/check_services_subscriptions.c::Server_subscriptionRecoverableWithOverride	TransferSubscriptions (Subscriptions einer anderen Session übernehmen) ist nicht umgesetzt: eine Session je Verbindung, Subscriptions enden mit ihrer Session.
-server/check_services_subscriptions.c::Server_diagnosticsRejectLongBrowseNames	Diagnose-Knoten der Subscriptions (SubscriptionDiagnosticsArray); rtoos hat keine Diagnose-Knoten.
-server/check_services_subscriptions.c::Server_createSession_*	Grenze der Session-Zahl des Servers; bei rtoos eine Session je Verbindung, die Grenze ist MaxClients (TcpServer).
+server/check_services_subscriptions.c::Server_diagnosticsRejectLongBrowseNames	Diagnose-Knoten der Subscriptions (SubscriptionDiagnosticsArray); rto5s hat keine Diagnose-Knoten.
+server/check_services_subscriptions.c::Server_createSession_*	Grenze der Session-Zahl des Servers; bei rto5s eine Session je Verbindung, die Grenze ist MaxClients (TcpServer).
 server/check_services_subscriptions_modify.c::transferSubscription	TransferSubscriptions (Subscriptions einer anderen Session übernehmen) ist nicht umgesetzt: eine Session je Verbindung, Subscriptions enden mit ihrer Session.
-server/check_monitoreditem_filter.c::Server_MonitoredItemsPercentFilterSetOnCreate	PercentDeadband braucht die Property EURange; die rtoos-Variablen haben keine (ohne EURange: BadMonitoredItemFilterUnsupported, portiert).
-server/check_monitoreditem_filter.c::Server_MonitoredItemsAbsoluteFilterNULLValue	Variable ohne Wert (null) über die Server-API; rtoos-Variablen liefern immer einen Wert ihres Datentyps (Callback oder Konstante).
-server/check_subscription_publishqueue.c	Interne Publish-Warteschlange von open62541 mit Konfigurationsgrenze 0; rtoos hat feste MAX_PUBLISH_REQUESTS (PublishQueueLimitsAndTimeouts).
-server/check_local_monitored_item.c	Lokale MonitoredItems mit Callbacks im Server (UA_Server_createDataChangeMonitoredItem); rtoos bietet MonitoredItems nur über den Dienst.
-server/check_subscription_events.c	Event-Subscriptions (EventFilter, Part 4 7.22.3); rtoos meldet nur Datenänderungen.
-server/check_subscription_events_local.c	Event-Subscriptions (EventFilter); rtoos meldet nur Datenänderungen.
-server/check_subscription_event_filter.c	EventFilter-Auswertung; rtoos meldet nur Datenänderungen (EventFilter: BadFilterNotAllowed).
-server/check_eventfilter_parser.c	Parser für EventFilter-Texte; rtoos kennt keine Events.
-server/check_server_alarmsconditions.c	Alarms & Conditions (Part 9); nicht Teil von rtoos.
+server/check_monitoreditem_filter.c::Server_MonitoredItemsPercentFilterSetOnCreate	PercentDeadband braucht die Property EURange; die rto5s-Variablen haben keine (ohne EURange: BadMonitoredItemFilterUnsupported, portiert).
+server/check_monitoreditem_filter.c::Server_MonitoredItemsAbsoluteFilterNULLValue	Variable ohne Wert (null) über die Server-API; rto5s-Variablen liefern immer einen Wert ihres Datentyps (Callback oder Konstante).
+server/check_subscription_publishqueue.c	Interne Publish-Warteschlange von open62541 mit Konfigurationsgrenze 0; rto5s hat feste MAX_PUBLISH_REQUESTS (PublishQueueLimitsAndTimeouts).
+server/check_local_monitored_item.c	Lokale MonitoredItems mit Callbacks im Server (UA_Server_createDataChangeMonitoredItem); rto5s bietet MonitoredItems nur über den Dienst.
+server/check_subscription_events.c	Event-Subscriptions (EventFilter, Part 4 7.22.3); rto5s meldet nur Datenänderungen.
+server/check_subscription_events_local.c	Event-Subscriptions (EventFilter); rto5s meldet nur Datenänderungen.
+server/check_subscription_event_filter.c	EventFilter-Auswertung; rto5s meldet nur Datenänderungen (EventFilter: BadFilterNotAllowed).
+server/check_eventfilter_parser.c	Parser für EventFilter-Texte; rto5s kennt keine Events.
+server/check_server_alarmsconditions.c	Alarms & Conditions (Part 9); nicht Teil von rto5s.
 server/check_server_monitoringspeed.c	Geschwindigkeitsmessung der open62541-MonitoredItems (keine Prüfung des Verhaltens).
 
 # ---- server: other areas ---------------------------------------------------------------------------------------------------
-server/check_services_nodemanagement.c	Knoten oder Referenzen zur Laufzeit hinzufügen/löschen (NodeManagement, Part 4 5.7); der rtoos-Adressraum ist eine constexpr-Tabelle im Flash.
-server/check_services_nodemanagement_callbacks.c	Knoten oder Referenzen zur Laufzeit hinzufügen/löschen (NodeManagement, Part 4 5.7); der rtoos-Adressraum ist eine constexpr-Tabelle im Flash.
-server/check_server_speed_addnodes.c	Knoten oder Referenzen zur Laufzeit hinzufügen/löschen (NodeManagement, Part 4 5.7); der rtoos-Adressraum ist eine constexpr-Tabelle im Flash.
-server/check_nodes.c	Knoten oder Referenzen zur Laufzeit hinzufügen/löschen (NodeManagement, Part 4 5.7); der rtoos-Adressraum ist eine constexpr-Tabelle im Flash.
-server/check_nodestore.c	Nodestore von open62541 (Ablage und Verwaltung der Knoten zur Laufzeit); der rtoos-Adressraum ist eine konstante Tabelle.
-server/check_node_inheritance.c	Instanziieren von Typen mit Vererbung beim Anlegen von Knoten zur Laufzeit; der rtoos-Adressraum ist eine constexpr-Tabelle.
-server/check_server_node_services.c	Knoten-Dienste der Server-API (Anlegen, Löschen, Instanziieren); der rtoos-Adressraum ist eine constexpr-Tabelle.
-server/check_modelchange_network.c	ModelChange-Events nach Änderungen des Adressraums; der rtoos-Adressraum ändert sich nicht.
-server/check_server_enum_datatypedefinition.c	Enum-Datentypen mit DataTypeDefinition; rtoos definiert keine Enum-Typen.
-server/check_services_call.c	Methoden (Call-Dienst, Part 4 5.11); rtoos hat keine Methoden.
-server/check_services_method_coverage.c	Methoden (Call-Dienst); rtoos hat keine Methoden.
-server/check_services_history.c	Historie (HistoryRead/HistoryUpdate, Part 11); rtoos speichert keine Historie.
-server/check_server_historical_data.c	Historie (Part 11); rtoos speichert keine Historie.
-server/check_server_historical_data_circular.c	Historie (Part 11); rtoos speichert keine Historie.
-server/check_server_filetransfer.c	Dateiübertragung (FileType, Part 5 C); nicht Teil von rtoos (Firmware-Dateien liefert der HTTPS-Server).
-server/check_server_rbac*.c	Rollenbasierte Rechte (Part 18); rtoos hat eine feste Regel: None nur lesen, Basic256Sha256 mit CA-Zertifikat alles.
-server/check_server_password.c	Benutzername und Passwort; rtoos bietet nur das Anonymous-Token, Rechte folgen aus dem Client-Zertifikat.
-server/check_server_userspace.c	Benutzerbezogene Server-Erweiterungen von open62541 (Userland-Kontexte); keine Entsprechung in rtoos.
-server/check_server_auditing.c	Audit-Events (Part 4 6.5); rtoos erzeugt keine Events.
-server/check_server_diagnostics.c	Server-Diagnose (Diagnose-Knoten und -Zähler); rtoos zählt in OpcUaServerStats, ohne Diagnose-Knoten.
-server/check_server_ns0_diagnostics.c	Diagnose-Knoten in Namespace 0; rtoos hat einen schlanken Namespace 0 ohne Diagnose-Knoten.
-server/check_server_ns0_serverconfiguration.c	ServerConfiguration-Knoten (Part 12, Zertifikatsverwaltung); rtoos verwaltet Zertifikate nicht zur Laufzeit.
-server/check_server_asyncop.c	Asynchrone Operationen der Server-API (Antworten später aus anderen Threads); der rtoos-Server beantwortet alles im Netz-Thread.
-server/check_server_asyncop_singlethreaded.c	Asynchrone Operationen der Server-API; der rtoos-Server beantwortet alles im Netz-Thread.
-server/check_server_jobs.c	Zeitgesteuerte Jobs der Server-API (UA_Server_addRepeatedCallback); rtoos plant über NetRuntime.
-server/check_server_callbacks.c	Callbacks der open62541-Server-API (Subscription-/MonitoredItem-/Session-Ereignisse); rtoos hat keine solchen Erweiterungspunkte.
+server/check_services_nodemanagement.c	Knoten oder Referenzen zur Laufzeit hinzufügen/löschen (NodeManagement, Part 4 5.7); der rto5s-Adressraum ist eine constexpr-Tabelle im Flash.
+server/check_services_nodemanagement_callbacks.c	Knoten oder Referenzen zur Laufzeit hinzufügen/löschen (NodeManagement, Part 4 5.7); der rto5s-Adressraum ist eine constexpr-Tabelle im Flash.
+server/check_server_speed_addnodes.c	Knoten oder Referenzen zur Laufzeit hinzufügen/löschen (NodeManagement, Part 4 5.7); der rto5s-Adressraum ist eine constexpr-Tabelle im Flash.
+server/check_nodes.c	Knoten oder Referenzen zur Laufzeit hinzufügen/löschen (NodeManagement, Part 4 5.7); der rto5s-Adressraum ist eine constexpr-Tabelle im Flash.
+server/check_nodestore.c	Nodestore von open62541 (Ablage und Verwaltung der Knoten zur Laufzeit); der rto5s-Adressraum ist eine konstante Tabelle.
+server/check_node_inheritance.c	Instanziieren von Typen mit Vererbung beim Anlegen von Knoten zur Laufzeit; der rto5s-Adressraum ist eine constexpr-Tabelle.
+server/check_server_node_services.c	Knoten-Dienste der Server-API (Anlegen, Löschen, Instanziieren); der rto5s-Adressraum ist eine constexpr-Tabelle.
+server/check_modelchange_network.c	ModelChange-Events nach Änderungen des Adressraums; der rto5s-Adressraum ändert sich nicht.
+server/check_server_enum_datatypedefinition.c	Enum-Datentypen mit DataTypeDefinition; rto5s definiert keine Enum-Typen.
+server/check_services_call.c	Methoden (Call-Dienst, Part 4 5.11); rto5s hat keine Methoden.
+server/check_services_method_coverage.c	Methoden (Call-Dienst); rto5s hat keine Methoden.
+server/check_services_history.c	Historie (HistoryRead/HistoryUpdate, Part 11); rto5s speichert keine Historie.
+server/check_server_historical_data.c	Historie (Part 11); rto5s speichert keine Historie.
+server/check_server_historical_data_circular.c	Historie (Part 11); rto5s speichert keine Historie.
+server/check_server_filetransfer.c	Dateiübertragung (FileType, Part 5 C); nicht Teil von rto5s (Firmware-Dateien liefert der HTTPS-Server).
+server/check_server_rbac*.c	Rollenbasierte Rechte (Part 18); rto5s hat eine feste Regel: None nur lesen, Basic256Sha256 mit CA-Zertifikat alles.
+server/check_server_password.c	Benutzername und Passwort; rto5s bietet nur das Anonymous-Token, Rechte folgen aus dem Client-Zertifikat.
+server/check_server_userspace.c	Benutzerbezogene Server-Erweiterungen von open62541 (Userland-Kontexte); keine Entsprechung in rto5s.
+server/check_server_auditing.c	Audit-Events (Part 4 6.5); rto5s erzeugt keine Events.
+server/check_server_diagnostics.c	Server-Diagnose (Diagnose-Knoten und -Zähler); rto5s zählt in OpcUaServerStats, ohne Diagnose-Knoten.
+server/check_server_ns0_diagnostics.c	Diagnose-Knoten in Namespace 0; rto5s hat einen schlanken Namespace 0 ohne Diagnose-Knoten.
+server/check_server_ns0_serverconfiguration.c	ServerConfiguration-Knoten (Part 12, Zertifikatsverwaltung); rto5s verwaltet Zertifikate nicht zur Laufzeit.
+server/check_server_asyncop.c	Asynchrone Operationen der Server-API (Antworten später aus anderen Threads); der rto5s-Server beantwortet alles im Netz-Thread.
+server/check_server_asyncop_singlethreaded.c	Asynchrone Operationen der Server-API; der rto5s-Server beantwortet alles im Netz-Thread.
+server/check_server_jobs.c	Zeitgesteuerte Jobs der Server-API (UA_Server_addRepeatedCallback); rto5s plant über NetRuntime.
+server/check_server_callbacks.c	Callbacks der open62541-Server-API (Subscription-/MonitoredItem-/Session-Ereignisse); rto5s hat keine solchen Erweiterungspunkte.
 server/check_server_attr_wrappers.c	Bequemlichkeitsfunktionen der Server-API zum Lesen/Schreiben einzelner Attribute; das Verhalten prüfen die Attribut-Tests über den Dienst.
-server/check_server_utils.c	Hilfsfunktionen der Server-API (Pfade, Namen, Namespaces); keine Entsprechung in rtoos.
-server/check_server_utils_coverage.c	Hilfsfunktionen der Server-API; keine Entsprechung in rtoos.
-server/check_interfaces.c	Interface-Typen (Part 3 5.3.3) beim Anlegen von Knoten; der rtoos-Adressraum ist eine constexpr-Tabelle.
-server/check_server_config_json.c	JSON-Konfigurationsdateien von open62541; rtoos konfiguriert zur Übersetzungszeit.
-server/check_server_json_config.c	JSON-Konfigurationsdateien von open62541; rtoos konfiguriert zur Übersetzungszeit.
-server/check_json_config_pki.c	JSON-Konfiguration der PKI; rtoos hat eine einkompilierte CA.
-server/check_server_http.c	OPC UA über HTTPS (Part 6 7.4); rtoos spricht OPC UA nur über opc.tcp.
-server/check_server_http_protocol.c	OPC UA über HTTPS (Part 6 7.4); rtoos spricht OPC UA nur über opc.tcp.
-server/check_server_websocket_protocol.c	OPC UA über WebSockets (Part 6 7.5); rtoos spricht OPC UA nur über opc.tcp.
-server/check_server_reverseconnect.c	Reverse Connect (Part 6 7.1.3: der Server baut die Verbindung auf); rtoos wartet auf Clients.
+server/check_server_utils.c	Hilfsfunktionen der Server-API (Pfade, Namen, Namespaces); keine Entsprechung in rto5s.
+server/check_server_utils_coverage.c	Hilfsfunktionen der Server-API; keine Entsprechung in rto5s.
+server/check_interfaces.c	Interface-Typen (Part 3 5.3.3) beim Anlegen von Knoten; der rto5s-Adressraum ist eine constexpr-Tabelle.
+server/check_server_config_json.c	JSON-Konfigurationsdateien von open62541; rto5s konfiguriert zur Übersetzungszeit.
+server/check_server_json_config.c	JSON-Konfigurationsdateien von open62541; rto5s konfiguriert zur Übersetzungszeit.
+server/check_json_config_pki.c	JSON-Konfiguration der PKI; rto5s hat eine einkompilierte CA.
+server/check_server_http.c	OPC UA über HTTPS (Part 6 7.4); rto5s spricht OPC UA nur über opc.tcp.
+server/check_server_http_protocol.c	OPC UA über HTTPS (Part 6 7.4); rto5s spricht OPC UA nur über opc.tcp.
+server/check_server_websocket_protocol.c	OPC UA über WebSockets (Part 6 7.5); rto5s spricht OPC UA nur über opc.tcp.
+server/check_server_reverseconnect.c	Reverse Connect (Part 6 7.1.3: der Server baut die Verbindung auf); rto5s wartet auf Clients.
 server/check_server_readspeed.c	Geschwindigkeitsmessung des open62541-Lesepfads (keine Prüfung des Verhaltens).
-server/check_discovery_mdnsd.c	Multicast-Discovery (LDS-ME, Part 12); rtoos meldet sich per mDNS als fcu.local, ohne OPC-UA-Discovery-Records.
-server/check_findservers_on_network.c	FindServersOnNetwork eines Discovery-Servers (Part 12); rtoos ist kein Discovery-Server.
-server/check_discovery_coverage.c	Registrierung bei einem Discovery-Server (RegisterServer, Part 12); rtoos registriert sich nicht.
-server/check_discovery.c::Server_register*	Registrierung bei einem Discovery-Server (RegisterServer/RegisterServer2, Part 12); rtoos registriert sich nicht und ist kein Discovery-Server.
-server/check_discovery.c::Server_findServers_preserves_registered_discoveryUrls	DiscoveryUrls registrierter Server in FindServers; rtoos ist kein Discovery-Server (FindServers liefert nur sich selbst: client_find_servers).
+server/check_discovery_mdnsd.c	Multicast-Discovery (LDS-ME, Part 12); rto5s meldet sich per mDNS als fcu.local, ohne OPC-UA-Discovery-Records.
+server/check_findservers_on_network.c	FindServersOnNetwork eines Discovery-Servers (Part 12); rto5s ist kein Discovery-Server.
+server/check_discovery_coverage.c	Registrierung bei einem Discovery-Server (RegisterServer, Part 12); rto5s registriert sich nicht.
+server/check_discovery.c::Server_register*	Registrierung bei einem Discovery-Server (RegisterServer/RegisterServer2, Part 12); rto5s registriert sich nicht und ist kein Discovery-Server.
+server/check_discovery.c::Server_findServers_preserves_registered_discoveryUrls	DiscoveryUrls registrierter Server in FindServers; rto5s ist kein Discovery-Server (FindServers liefert nur sich selbst: client_find_servers).
 server/check_discovery.c::Server_new*	Lebenszyklus eines open62541-Servers mit Discovery-Konfiguration.
-server/check_discovery.c::Server_addEndpoint_rejectsInvalidSecurityMode	Endpunkte über die Server-API hinzufügen; die rtoos-Endpunkte sind fest (None, Sign, SignAndEncrypt).
-server/check_discovery.c::Server_getEndpoints_rejectsOutOfRangeSecurityMode	Endpunkte mit ungültigem Modus in der Server-Konfiguration; die rtoos-Endpunkte sind fest (GetEndpoints-Test).
-server/check_server_getendpoints.c::certificateTokenWithLaterSecurityPolicy	X509-Benutzertoken; rtoos bietet nur das Anonymous-Token.
-server/check_services_securechannel.c::NotifySecureChannel_*	Callbacks der open62541-Server-API (Subscription-/MonitoredItem-/Session-Ereignisse); rtoos hat keine solchen Erweiterungspunkte.
-server/check_accesscontrol.c::Client_user_*	Benutzername und Passwort; rtoos bietet nur das Anonymous-Token.
-server/check_accesscontrol.c::Client_pass_fail	Benutzername und Passwort; rtoos bietet nur das Anonymous-Token.
-server/check_accesscontrol.c::Server_*	Access-Control-Plugin von open62541 (Session-Parameter, Erlaubnis-Callbacks); rtoos hat eine feste Regel: None nur lesen, Basic256Sha256 mit CA-Zertifikat alles.
-server/check_accesscontrol.c::Client_commonAttributes_requireBrowse	Browse-Rechte pro Knoten über das Access-Control-Plugin; bei rtoos darf jede aktive Session browsen.
+server/check_discovery.c::Server_addEndpoint_rejectsInvalidSecurityMode	Endpunkte über die Server-API hinzufügen; die rto5s-Endpunkte sind fest (None, Sign, SignAndEncrypt).
+server/check_discovery.c::Server_getEndpoints_rejectsOutOfRangeSecurityMode	Endpunkte mit ungültigem Modus in der Server-Konfiguration; die rto5s-Endpunkte sind fest (GetEndpoints-Test).
+server/check_server_getendpoints.c::certificateTokenWithLaterSecurityPolicy	X509-Benutzertoken; rto5s bietet nur das Anonymous-Token.
+server/check_services_securechannel.c::NotifySecureChannel_*	Callbacks der open62541-Server-API (Subscription-/MonitoredItem-/Session-Ereignisse); rto5s hat keine solchen Erweiterungspunkte.
+server/check_accesscontrol.c::Client_user_*	Benutzername und Passwort; rto5s bietet nur das Anonymous-Token.
+server/check_accesscontrol.c::Client_pass_fail	Benutzername und Passwort; rto5s bietet nur das Anonymous-Token.
+server/check_accesscontrol.c::Server_*	Access-Control-Plugin von open62541 (Session-Parameter, Erlaubnis-Callbacks); rto5s hat eine feste Regel: None nur lesen, Basic256Sha256 mit CA-Zertifikat alles.
+server/check_accesscontrol.c::Client_commonAttributes_requireBrowse	Browse-Rechte pro Knoten über das Access-Control-Plugin; bei rto5s darf jede aktive Session browsen.
 server/check_server_readwrite.c::srv_writeDisplayName	Schreibt DisplayName über die Server-API; nur Value ist schreibbar (attributeWritePermissionPreservesRejectedValue).
 server/check_server_readwrite.c::srv_writeAccessLevel	Schreibt AccessLevel über die Server-API; nur Value ist schreibbar (attributeWritePermissionPreservesRejectedValue).
-server/check_server_readwrite.c::srv_getConfig	Lokale Server-API von open62541 (UA_Server_*) ohne Entsprechung: der rtoos-Adressraum ist eine konstante Tabelle, Konfiguration und Lebenszyklus sind fest.
-server/check_server_readwrite.c::srv_addNamespace	Lokale Server-API von open62541 (UA_Server_*) ohne Entsprechung: der rtoos-Adressraum ist eine konstante Tabelle, Konfiguration und Lebenszyklus sind fest.
-server/check_server_readwrite.c::srv_getNamespaceByName	Lokale Server-API von open62541 (UA_Server_*) ohne Entsprechung: der rtoos-Adressraum ist eine konstante Tabelle, Konfiguration und Lebenszyklus sind fest.
-server/check_server_readwrite.c::srv_add*	Knoten oder Referenzen zur Laufzeit hinzufügen/löschen (NodeManagement, Part 4 5.7); der rtoos-Adressraum ist eine constexpr-Tabelle im Flash.
+server/check_server_readwrite.c::srv_getConfig	Lokale Server-API von open62541 (UA_Server_*) ohne Entsprechung: der rto5s-Adressraum ist eine konstante Tabelle, Konfiguration und Lebenszyklus sind fest.
+server/check_server_readwrite.c::srv_addNamespace	Lokale Server-API von open62541 (UA_Server_*) ohne Entsprechung: der rto5s-Adressraum ist eine konstante Tabelle, Konfiguration und Lebenszyklus sind fest.
+server/check_server_readwrite.c::srv_getNamespaceByName	Lokale Server-API von open62541 (UA_Server_*) ohne Entsprechung: der rto5s-Adressraum ist eine konstante Tabelle, Konfiguration und Lebenszyklus sind fest.
+server/check_server_readwrite.c::srv_add*	Knoten oder Referenzen zur Laufzeit hinzufügen/löschen (NodeManagement, Part 4 5.7); der rto5s-Adressraum ist eine constexpr-Tabelle im Flash.
 server/check_services_attributes_all.c::write_variable_all_attributes	Schreibt alle Attribute über die Server-API; nur Value ist schreibbar (attributeWritePermissionPreservesRejectedValue).
-server/check_services_attributes_all.c::read_method_attributes	Method-Knoten; rtoos hat keine Methoden.
-server/check_services_attributes_all.c::read_executable_userExecutable_method	Method-Knoten; rtoos hat keine Methoden.
-server/check_services_attributes_all.c::method_with_args	Method-Knoten; rtoos hat keine Methoden.
-server/check_services_attributes_all.c::read_view_attributes	View-Knoten; der rtoos-Adressraum hat keine Views.
-server/check_services_attributes_all.c::read_dataTypeDefinition	DataTypeDefinition strukturierter Typen; rtoos definiert keine (einfache Typen: ReadSingleAttributeDataTypeDefinitionForSimpleType).
-server/check_services_attributes_all.c::add_*	Knoten oder Referenzen zur Laufzeit hinzufügen/löschen (NodeManagement, Part 4 5.7); der rtoos-Adressraum ist eine constexpr-Tabelle im Flash.
-server/check_services_attributes_all.c::delete_*	Knoten oder Referenzen zur Laufzeit hinzufügen/löschen (NodeManagement, Part 4 5.7); der rtoos-Adressraum ist eine constexpr-Tabelle im Flash.
-server/check_services_attributes_all.c::instantiate_object	Knoten oder Referenzen zur Laufzeit hinzufügen/löschen (NodeManagement, Part 4 5.7); der rtoos-Adressraum ist eine constexpr-Tabelle im Flash.
-server/check_services_attributes_all.c::node_context_operations	Knoten-Kontexte der Server-API; rtoos-Knoten tragen ihren Kontext konstant (userContext).
-server/check_services_attributes_all.c::namespace_operations	Lokale Server-API von open62541 (UA_Server_*) ohne Entsprechung: der rtoos-Adressraum ist eine konstante Tabelle, Konfiguration und Lebenszyklus sind fest.
-server/check_services_attributes_all.c::variable_with_array	Array-Variablen; die rtoos-Anwendungsvariablen sind Skalare.
+server/check_services_attributes_all.c::read_method_attributes	Method-Knoten; rto5s hat keine Methoden.
+server/check_services_attributes_all.c::read_executable_userExecutable_method	Method-Knoten; rto5s hat keine Methoden.
+server/check_services_attributes_all.c::method_with_args	Method-Knoten; rto5s hat keine Methoden.
+server/check_services_attributes_all.c::read_view_attributes	View-Knoten; der rto5s-Adressraum hat keine Views.
+server/check_services_attributes_all.c::read_dataTypeDefinition	DataTypeDefinition strukturierter Typen; rto5s definiert keine (einfache Typen: ReadSingleAttributeDataTypeDefinitionForSimpleType).
+server/check_services_attributes_all.c::add_*	Knoten oder Referenzen zur Laufzeit hinzufügen/löschen (NodeManagement, Part 4 5.7); der rto5s-Adressraum ist eine constexpr-Tabelle im Flash.
+server/check_services_attributes_all.c::delete_*	Knoten oder Referenzen zur Laufzeit hinzufügen/löschen (NodeManagement, Part 4 5.7); der rto5s-Adressraum ist eine constexpr-Tabelle im Flash.
+server/check_services_attributes_all.c::instantiate_object	Knoten oder Referenzen zur Laufzeit hinzufügen/löschen (NodeManagement, Part 4 5.7); der rto5s-Adressraum ist eine constexpr-Tabelle im Flash.
+server/check_services_attributes_all.c::node_context_operations	Knoten-Kontexte der Server-API; rto5s-Knoten tragen ihren Kontext konstant (userContext).
+server/check_services_attributes_all.c::namespace_operations	Lokale Server-API von open62541 (UA_Server_*) ohne Entsprechung: der rto5s-Adressraum ist eine konstante Tabelle, Konfiguration und Lebenszyklus sind fest.
+server/check_services_attributes_all.c::variable_with_array	Array-Variablen; die rto5s-Anwendungsvariablen sind Skalare.
 server/check_server_client_readwrite.c::read_write_double	Liest und schreibt eine Double-Variable; Double ist abgedeckt durch ReadSingleDataSourceAttributeValueWithoutTimestamp (lesen) und DeadbandTypeKinds/Float (schreiben über gespeicherte Variablen).
-server/check_server_client_readwrite.c::read_write_string	String-Variablen werden geschrieben, indem der Dienst eine View auf die Nachricht erhält; die rtoos-Anwendungsvariablen sind Register (Zahlen), ohne beschreibbare String-Variablen.
-server/check_server_client_readwrite.c::read_write_array	Array-Variablen; die rtoos-Anwendungsvariablen sind Skalare.
-server/check_server_client_readwrite.c::read_bytestring	ByteString-Variable; die rtoos-Anwendungsvariablen sind Register (Zahlen); ByteString kodiert der Codec (binary_datetime_guid_bytestring_statuscode).
-server/check_server_client_readwrite.c::read_server_status	ServerStatus als Struktur (ExtensionObject); rtoos liefert die Komponenten einzeln (State, CurrentTime, ...).
-server/check_server_client_readwrite.c::client_add_*	Knoten oder Referenzen zur Laufzeit hinzufügen/löschen (NodeManagement, Part 4 5.7); der rtoos-Adressraum ist eine constexpr-Tabelle im Flash.
+server/check_server_client_readwrite.c::read_write_string	String-Variablen werden geschrieben, indem der Dienst eine View auf die Nachricht erhält; die rto5s-Anwendungsvariablen sind Register (Zahlen), ohne beschreibbare String-Variablen.
+server/check_server_client_readwrite.c::read_write_array	Array-Variablen; die rto5s-Anwendungsvariablen sind Skalare.
+server/check_server_client_readwrite.c::read_bytestring	ByteString-Variable; die rto5s-Anwendungsvariablen sind Register (Zahlen); ByteString kodiert der Codec (binary_datetime_guid_bytestring_statuscode).
+server/check_server_client_readwrite.c::read_server_status	ServerStatus als Struktur (ExtensionObject); rto5s liefert die Komponenten einzeln (State, CurrentTime, ...).
+server/check_server_client_readwrite.c::client_add_*	Knoten oder Referenzen zur Laufzeit hinzufügen/löschen (NodeManagement, Part 4 5.7); der rto5s-Adressraum ist eine constexpr-Tabelle im Flash.
 server/check_server_client_readwrite.c::client_write_attributes	Schreibt feste Attribute; nur Value ist schreibbar (attributeWritePermissionPreservesRejectedValue).
-server/check_server_client_readwrite.c::*_with_index_range	Teilbereiche (NumericRange) von Arrays; die rtoos-Variablen sind Skalare (IndexRangeAndDataEncoding).
-server/check_server.c	Lokale Server-API von open62541 (UA_Server_*) ohne Entsprechung: der rtoos-Adressraum ist eine konstante Tabelle, Konfiguration und Lebenszyklus sind fest.
-server/check_server.c::*Listener*	Listener der open62541-Event-Loop (Verbindungsannahme, Zustände); rtoos nimmt Verbindungen über TcpServer an (tcp_server_test.cpp).
-server/check_server.c::listener*	Listener der open62541-Event-Loop (Verbindungsannahme, Zustände); rtoos nimmt Verbindungen über TcpServer an (tcp_server_test.cpp).
-server/check_server.c::openingListenerCloses	Listener der open62541-Event-Loop (Verbindungsannahme, Zustände); rtoos nimmt Verbindungen über TcpServer an (tcp_server_test.cpp).
-server/check_server.c::asyncListenerHello	Listener der open62541-Event-Loop (Verbindungsannahme, Zustände); rtoos nimmt Verbindungen über TcpServer an (tcp_server_test.cpp).
-server/check_server.c::checkTcpDisabled	Abschaltbarer TCP-Transport der open62541-Konfiguration; bei rtoos ist opc.tcp der einzige Transport.
+server/check_server_client_readwrite.c::*_with_index_range	Teilbereiche (NumericRange) von Arrays; die rto5s-Variablen sind Skalare (IndexRangeAndDataEncoding).
+server/check_server.c	Lokale Server-API von open62541 (UA_Server_*) ohne Entsprechung: der rto5s-Adressraum ist eine konstante Tabelle, Konfiguration und Lebenszyklus sind fest.
+server/check_server.c::*Listener*	Listener der open62541-Event-Loop (Verbindungsannahme, Zustände); rto5s nimmt Verbindungen über TcpServer an (tcp_server_test.cpp).
+server/check_server.c::listener*	Listener der open62541-Event-Loop (Verbindungsannahme, Zustände); rto5s nimmt Verbindungen über TcpServer an (tcp_server_test.cpp).
+server/check_server.c::openingListenerCloses	Listener der open62541-Event-Loop (Verbindungsannahme, Zustände); rto5s nimmt Verbindungen über TcpServer an (tcp_server_test.cpp).
+server/check_server.c::asyncListenerHello	Listener der open62541-Event-Loop (Verbindungsannahme, Zustände); rto5s nimmt Verbindungen über TcpServer an (tcp_server_test.cpp).
+server/check_server.c::checkTcpDisabled	Abschaltbarer TCP-Transport der open62541-Konfiguration; bei rto5s ist opc.tcp der einzige Transport.

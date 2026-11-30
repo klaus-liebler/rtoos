@@ -1,6 +1,6 @@
 # USB
 
-rtoos has its own small USB device stack ([include/rtos/usb](../include/rtos/usb)) instead of USBX or TinyUSB. It runs as a service in the network thread, which the USB interrupt wakes. No class driver has its own thread.
+rto5s has its own small USB device stack ([include/rtos/usb](../include/rtos/usb)) instead of USBX or TinyUSB. It runs as a service in the network thread, which the USB interrupt wakes. No class driver has its own thread.
 
 > **Status:** the stack, the classes and the STM32H5 `USB_DRD_FS` driver are complete and tested on the host. Neither QEMU nor Renode models this controller, so the driver is tested against a simulation of its registers (below). It has not yet run on the board.
 >

@@ -2,7 +2,7 @@
 //
 // STM32 GPIO, the port IP of the STM32H5 and STM32G4 (RM0481/RM0440 chapter GPIO; the register
 // layout MODER, OTYPER, OSPEEDR, PUPDR, IDR, ODR, BSRR, AFRL/AFRH is the same, the SVDs differ
-// only in field names; the H5 adds HSLVR and SECCFGR, which rtoos leaves at reset).
+// only in field names; the H5 adds HSLVR and SECCFGR, which rto5s leaves at reset).
 //
 // Pin configuration is a compile-time list: the compiler folds it into one mask and one
 // value per port and register (MODER, OTYPER, OSPEEDR, PUPDR, AFRL/AFRH, initial levels in

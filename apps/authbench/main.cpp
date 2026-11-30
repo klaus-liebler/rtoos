@@ -31,7 +31,7 @@ constexpr std::uint32_t step_iterations = 64;  // fcu auth.cpp: iterations_per_s
 int main() {
     board::init();
     CycleCounter::enable();
-    board::print("\nrtoos authbench - PBKDF2-HMAC-SHA256 (DWT_CYCCNT: cycles on hardware, instructions in emulators)\n");
+    board::print("\nrto5s authbench - PBKDF2-HMAC-SHA256 (DWT_CYCCNT: cycles on hardware, instructions in emulators)\n");
     constexpr std::string_view password = "Label-Pass-1234567";
     std::array<std::byte, 16> salt{};
     for (std::size_t i = 0; i < salt.size(); ++i) salt[i] = static_cast<std::byte>(i * 17);

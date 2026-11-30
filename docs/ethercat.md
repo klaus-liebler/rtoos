@@ -28,7 +28,7 @@ ESC is ready (LAN9253 HW_CFG READY: the configuration area is loaded from the em
 emulation may touch the ESC: `poll(false)`.
 
 The application (`SlaveApp`) is told about AL changes, refused requests and EEPROM commands - it logs, drives
-LEDs and puts its outputs into the safe state; rtoos itself does not log.
+LEDs and puts its outputs into the safe state; rto5s itself does not log.
 
 ## AL state machine (ETG.1000.6 6.4)
 

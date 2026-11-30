@@ -17,7 +17,7 @@
 //   actually used the FPU (EXC_RETURN.FType == 0). The Cortex-M4 port turns the lazy part off
 //   (LazyFpStacking = false: ASPEN only): Arm erratum 776924 (ES0431 2.1.2) - with lazy stacking
 //   a VDIV/VSQRT interrupted by an ISR of at most two instructions may not write its result;
-//   rtoos cannot know how short an application's ISR is. The cost: an interrupt of a thread that
+//   rto5s cannot know how short an application's ISR is. The cost: an interrupt of a thread that
 //   uses the FPU stacks s0-s15 and FPSCR at once (17 words more).
 #pragma once
 

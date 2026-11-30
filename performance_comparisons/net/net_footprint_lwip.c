@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT
  *
- * IP stack footprint, lwIP (NO_SYS, raw API): the application of net_footprint_rtoos.cpp - one
+ * IP stack footprint, lwIP (NO_SYS, raw API): the application of net_footprint_rto5s.cpp - one
  * Ethernet interface whose driver drops every frame, DHCP client, DNS query, mDNS responder,
  * SNTP client, a TCP echo server (port 7) and a UDP port with a receive callback. Configuration:
  * lwip/lwipopts.h. The console ends with "SIZE RESULT: PASS" after the same 5 s of timers.
@@ -109,7 +109,7 @@ static void on_resolved(const char* name, const ip_addr_t* addr, void* arg) {
 }
 
 void perfcmp_lwip_main(void) {
-    perfcmp_print("\nlwIP " LWIP_VERSION_STRING " IP stack footprint (STM32H563 / Factory Control Unit)\n");
+    perfcmp_print("\nlwIP " LWIP_VERSION_STRING " IP stack footprint\n");
     lwip_init();
     netif_add(&eth, NULL, NULL, NULL, NULL, null_netif_init, ethernet_input);
     netif_set_default(&eth);

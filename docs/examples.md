@@ -27,9 +27,9 @@ python emulation/run.py qemu   build/arm/apps/fcu_selftest.elf
 python emulation/net_test.py --browser build/arm/apps/fcu_net.elf     # Renode on the TAP network
 ```
 
-## `fcu_demo`: the skeleton of every rtoos program
+## `fcu_demo`: the skeleton of every rto5s program
 
-Every rtoos firmware has the same skeleton. The demo shows it with nothing else around it.
+Every rto5s firmware has the same skeleton. The demo shows it with nothing else around it.
 
 **1. Kernel configuration and type.** The kernel is a template over the CPU port and a configuration type. The `KernelConfig` concept checks the configuration at compile time.
 
@@ -86,7 +86,7 @@ SELFTEST RESULT: PASS (n/n)
 SELFTEST RESULT: PASS (n/n, 1 unsupported)       # Renode: no PSPLIM enforcement
 ```
 
-Cases: priority preemption, preemption threshold, FPU context, ISR notify, sleep, timeout, round robin, semaphore from ISR, queue from ISR, pool free from a zero-latency ISR, stack limit, cycle counter. Fault handlers print the fault and end the test. When you port rtoos to a new board, this firmware is the first thing to bring up: if it passes, the CPU port and clock tree are right.
+Cases: priority preemption, preemption threshold, FPU context, ISR notify, sleep, timeout, round robin, semaphore from ISR, queue from ISR, pool free from a zero-latency ISR, stack limit, cycle counter. Fault handlers print the fault and end the test. When you port rto5s to a new board, this firmware is the first thing to bring up: if it passes, the CPU port and clock tree are right.
 
 ## `fcu_net`: a complete network product
 
@@ -282,4 +282,4 @@ The USB stack has no example firmware yet: neither emulator models the STM32H5 `
 
 ## Next step
 
-[Your own project and board](integration.md) shows how to build a product on rtoos with the same pieces.
+[Your own project and board](integration.md) shows how to build a product on rto5s with the same pieces.

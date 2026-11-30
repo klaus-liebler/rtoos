@@ -972,7 +972,7 @@ TEST_F(SubscriptionTest, DeadbandTypeKinds) {
     }
 }
 
-// ---- rtoos: Publish queue ----------------------------------------------------------------------
+// ---- rto5s: Publish queue ----------------------------------------------------------------------
 
 TEST_F(SubscriptionTest, PublishQueueLimitsAndTimeouts) {
     EXPECT_EQ(publish(), ua::StatusCode::BadNoSubscription);

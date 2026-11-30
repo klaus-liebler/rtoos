@@ -180,7 +180,7 @@ extern "C" void I2C4_ER_IRQHandler() noexcept { Bus::on_error_irq(); }
 
 int main() {
     board::init();
-    board::print("\nrtoos exti - STM32H563 / Factory Control Unit\n");
+    board::print("\nrto5s exti - STM32H563 / Factory Control Unit\n");
     Port::configure(board::sysclk_hz, 1000);
     cm33::CycleCounter::enable();
     for (const unsigned irq : {unsigned{Barrier::irq}, unsigned{Alert::irq}, unsigned{Bus::irq_event}, unsigned{Bus::irq_error}}) {

@@ -25,7 +25,7 @@ constexpr auto device_desc = device_descriptor({});
 constexpr auto config_desc = configuration_descriptor({}, cdc_acm_function(acm_info));
 static_assert(config_desc.size() == 9 + 66);
 static_assert(config_desc[4] == 2);  // two interfaces
-constexpr std::string_view strings[] = {"rtoos", "FCU", "0001", "Modbus RTU"};
+constexpr std::string_view strings[] = {"rto5s", "FCU", "0001", "Modbus RTU"};
 
 using Acm = CdcAcm<256, 256>;
 using Dev = Device<MockController>;

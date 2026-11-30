@@ -14,7 +14,7 @@
 //          https://fcu.local/blob    100 KB test blob (throughput)
 //          POST /api/pbkdf2          the API hook and its background steps: the body (a password)
 //                                    through PBKDF2-HMAC-SHA256 (rtos/auth/pbkdf2.hpp, salt
-//                                    "rtoos-net-test", 1000 iterations, 32 per step), answered
+//                                    "rto5s-net-test", 1000 iterations, 32 per step), answered
 //                                    as {"hash":"<hex>","cycles":n,"steps":n}
 //          wss://fcu.local/ws        binary WebSocket, messages <= 512 bytes:
 //            device -> browser  0x01 status (10 Hz, see send_status()), incl. cycle
@@ -213,7 +213,7 @@ Server::ApiResult api_begin(void*, const Server::ApiRequest& r, Server::ApiRespo
     }
     PbkdfJob& j = pbkdf_jobs[r.id];
     j.cycles = j.steps = 0;
-    constexpr std::string_view salt = "rtoos-net-test";
+    constexpr std::string_view salt = "rto5s-net-test";
     if (!j.kdf.start(std::as_bytes(std::span(r.body)), std::as_bytes(std::span(salt)), 1000)) {
         out.status = "400 Bad Request";
         out.write(R"({"error":"1..64 bytes"})");
@@ -847,11 +847,11 @@ extern "C" void ETH_IRQHandler() noexcept {
 
 int main() {
     board::init();
-    board::print("\nrtoos net - ");
+    board::print("\nrto5s net - ");
     board::print(board::mcu_name);
     board::print(" / Factory Control Unit\n");
     rtos::log::set_sink(journal.sink([]() noexcept { return kernel.now(); }));
-    RTOS_LOG_INFO("rtoos net - %s / Factory Control Unit", board::mcu_name.data());
+    RTOS_LOG_INFO("rto5s net - %s / Factory Control Unit", board::mcu_name.data());
     board::CycleCounter::enable();
     Port::configure(board::sysclk_hz, 1000);
     std::ranges::fill(net_stack, stack_paint);

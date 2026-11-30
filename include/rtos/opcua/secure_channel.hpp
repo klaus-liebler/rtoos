@@ -10,7 +10,7 @@
 // signature over the plaintext, then encryption -- keys and IVs derived per direction with
 // P_SHA256 from the nonces (6.7.5).
 //
-// rtoos: client certificates must chain to the trusted CA (rtoosCA) and be valid now
+// rto5s: client certificates must chain to the trusted CA (rtoosCA) and be valid now
 // (security::CheckClientCertificate) -- only such clients get a signed channel. A channel may
 // also be opened with SecurityPolicy#None: no crypto at all, and READ-ONLY (GetEndpoints,
 // sessions, Read, Browse; Write is rejected -- connection.cpp). Real clients, UAExpert
@@ -32,7 +32,7 @@ constexpr Int32 SECURITY_MODE_SIGN = 2;
 constexpr Int32 SECURITY_MODE_SIGN_AND_ENCRYPT = 3;
 
 // This server's own certificate + private key -- set ONCE at startup (OpcUaServer) and shared by
-// every Connection/SecureChannel. rtoos: an RSA-2048 application instance certificate of its
+// every Connection/SecureChannel. rto5s: an RSA-2048 application instance certificate of its
 // own (the HTTPS certificate is ECDSA P-256); the key is loaded into wolfCrypt
 // (security::LoadServerKey). The spans point at the embedded certificate blobs.
 struct ServerIdentity {

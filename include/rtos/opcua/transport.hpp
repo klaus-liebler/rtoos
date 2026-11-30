@@ -1,6 +1,6 @@
 #pragma once
 // Abstraction the protocol/service layer (connection.hpp, secure_channel.hpp, session.hpp)
-// sends framed UA TCP messages through, independent of the network stack. rtoos: the one
+// sends framed UA TCP messages through, independent of the network stack. rto5s: the one
 // implementation is the session of rtos::net::OpcUaServer (rtos/net/opcua_server.hpp).
 #include <span>
 
