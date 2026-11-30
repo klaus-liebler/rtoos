@@ -69,4 +69,12 @@ concept CycleCountingPort = requires {
     { P::cycle_count() } noexcept -> std::same_as<std::uint32_t>;
 };
 
+/// Optional: `single_core = true` - the kernel's threads and interrupts run on one core, so they
+/// see each other's memory accesses in program order. The kernel's atomics then need no
+/// hardware barriers (DMB), only compiler ordering (Kernel::order()).
+template <class P>
+concept SingleCorePort = requires {
+    requires P::single_core;
+};
+
 }  // namespace rtos

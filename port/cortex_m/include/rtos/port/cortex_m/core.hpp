@@ -42,6 +42,9 @@ namespace rtos::port::cortex_m {
 /// `LazyFpStacking`: FPCCR.LSPEN (see the design decisions above).
 template <unsigned PrioBits, unsigned KernelPriority, bool LazyFpStacking = true>
 struct CoreServices {
+    /// One core: threads and interrupts see memory in program order (kernel atomics need no DMB).
+    static constexpr bool single_core = true;
+
     static_assert(PrioBits >= 2 && PrioBits <= 8, "the NVIC implements 2..8 priority bits");
     static_assert(KernelPriority >= 1 && KernelPriority < (1u << PrioBits),
                   "kernel priority must leave room for zero-latency interrupts");

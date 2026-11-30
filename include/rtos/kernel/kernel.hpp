@@ -360,11 +360,12 @@ public:
         contract_assert(!Port::in_isr());
         Lock lock;
         update_notify_value(t, index, value, action);
+        compiler_fence();  // the value before the pending flag
         // Under the lock `waiting` implies WaitingNotify on this slot (notify_wait_begin/end
         // and the timeout change both under the lock), so the waiter is readied here
         // directly instead of by a wake request in the next PendSV - and a less urgent
         // waiter costs no context switch at all.
-        const std::uint8_t prev = t.notify_flags[index].fetch_or(notify_flag::pending, std::memory_order_acq_rel);
+        const std::uint8_t prev = t.notify_flags[index].fetch_or(notify_flag::pending, order_acq_rel);
         if ((prev & notify_flag::waiting) != 0 && t.state == ThreadState::WaitingNotify) {
             make_ready(t);
             reschedule();
@@ -393,7 +394,7 @@ public:
 
         // Announce the wait first, then look: a notifier racing with us either sees
         // `waiting` (and posts a wake request) or we see its `pending`.
-        const std::uint8_t prev = flags.fetch_or(notify_flag::waiting, std::memory_order_acq_rel);
+        const std::uint8_t prev = flags.fetch_or(notify_flag::waiting, order_acq_rel);
         if ((prev & notify_flag::pending) != 0) {
             return clear_and_consume(self, index);
         }
@@ -422,9 +423,10 @@ public:
         // One read-modify-write clears `waiting` and takes `pending`: a notifier that sets
         // `pending` after it re-arms the flag, so its update is never lost.
         const std::uint8_t prev = self.notify_flags[index].fetch_and(
-            static_cast<std::uint8_t>(~(notify_flag::waiting | notify_flag::pending)), std::memory_order_acq_rel);
+            static_cast<std::uint8_t>(~(notify_flag::waiting | notify_flag::pending)), order_acq_rel);
+        compiler_fence();  // the flags before the value
         if ((prev & notify_flag::pending) != 0) {
-            return self.notify_value[index].exchange(0, std::memory_order_acq_rel);
+            return self.notify_value[index].exchange(0, order_acq_rel);
         }
         return std::nullopt;
     }
@@ -479,7 +481,7 @@ public:
         self.wait_data = data;
         self.wait_result = WaitResult::Timeout;
         queue.waiters_.push_back(self.wait_link);
-        queue.count_.fetch_add(1, std::memory_order_seq_cst);
+        queue.count_.fetch_add(1, order_seq_cst);
         if (timeout != wait_forever) {
             self.wake_tick = now_.load(std::memory_order_relaxed) + timeout;
             timers_.insert(self);
@@ -544,9 +546,11 @@ public:
     /// sees the same epoch before and after reading now() has a consistent pair.
     [[nodiscard]] std::uint64_t now64() const noexcept {
         for (;;) {
-            const std::uint32_t epoch = epoch_.load(std::memory_order_acquire);
-            const Tick low = now_.load(std::memory_order_acquire);
-            if (epoch_.load(std::memory_order_acquire) == epoch) {
+            const std::uint32_t epoch = epoch_.load(order_acquire);
+            compiler_fence();
+            const Tick low = now_.load(order_acquire);
+            compiler_fence();
+            if (epoch_.load(order_acquire) == epoch) {
                 return (std::uint64_t{epoch} << 32) | low;
             }
         }
@@ -557,6 +561,18 @@ public:
 
 private:
     static constexpr std::size_t wake_words = (Cfg::max_threads + 1 + 31) / 32;
+
+    // Memory order of the kernel's atomics. They order a thread against interrupts (and, on
+    // the host, the test threads that stand in for them). On one core (SingleCorePort) both
+    // see memory in program order: the hardware barriers (DMB, tens of cycles each on the
+    // Cortex-M7) are dropped, and compiler_fence() keeps the compiler from reordering where
+    // the order of two atomics matters.
+    static constexpr bool one_core = SingleCorePort<Port>;
+    static constexpr std::memory_order order_acq_rel = one_core ? std::memory_order_relaxed : std::memory_order_acq_rel;
+    static constexpr std::memory_order order_acquire = one_core ? std::memory_order_relaxed : std::memory_order_acquire;
+    static constexpr std::memory_order order_release = one_core ? std::memory_order_relaxed : std::memory_order_release;
+    static constexpr std::memory_order order_seq_cst = one_core ? std::memory_order_relaxed : std::memory_order_seq_cst;
+    static void compiler_fence() noexcept { std::atomic_signal_fence(std::memory_order_seq_cst); }
     static constexpr bool run_statistics = run_statistics_of<Cfg>();
 
     void register_thread(Thread& t, const ThreadParams& p) noexcept {
@@ -648,7 +664,7 @@ private:
     static void detach_from_wait_queue(Thread& t) noexcept {
         contract_assert(t.wait_queue != nullptr);
         t.wait_link.unlink();
-        t.wait_queue->count_.fetch_sub(1, std::memory_order_seq_cst);
+        t.wait_queue->count_.fetch_sub(1, order_seq_cst);
         t.wait_queue = nullptr;
     }
 
@@ -671,17 +687,19 @@ private:
 
     void notify_lock_free(Thread& t, std::size_t index, std::uint32_t value, NotifyAction action) noexcept {
         update_notify_value(t, index, value, action);
+        compiler_fence();
         // Publish (release) the value update together with the pending flag.
         const std::uint8_t prev =
-            t.notify_flags[index].fetch_or(notify_flag::pending, std::memory_order_acq_rel);
+            t.notify_flags[index].fetch_or(notify_flag::pending, order_acq_rel);
+        compiler_fence();
         if ((prev & notify_flag::waiting) != 0) {
-            wake_requests_[t.id / 32].fetch_or(1u << (t.id % 32), std::memory_order_release);
+            wake_requests_[t.id / 32].fetch_or(1u << (t.id % 32), order_release);
             Port::request_context_switch();
         }
     }
 
     void defer_lock_free(Deferred& work) noexcept {
-        if (work.queued_.exchange(true, std::memory_order_acq_rel)) {
+        if (work.queued_.exchange(true, order_acq_rel)) {
             return;  // already pending
         }
         // Push-only Treiber stack; the consumer takes the whole list at once, so
@@ -689,7 +707,8 @@ private:
         Deferred* head = deferred_.load(std::memory_order_relaxed);
         do {
             work.next_ = head;
-        } while (!deferred_.compare_exchange_weak(head, &work, std::memory_order_release,
+            compiler_fence();  // the link before the publication
+        } while (!deferred_.compare_exchange_weak(head, &work, order_release,
                                                   std::memory_order_relaxed));
         Port::request_context_switch();
     }
@@ -716,14 +735,15 @@ private:
             if (wake_requests_[w].load(std::memory_order_relaxed) == 0) {
                 continue;
             }
-            std::uint32_t bits = wake_requests_[w].exchange(0, std::memory_order_acquire);
+            std::uint32_t bits = wake_requests_[w].exchange(0, order_acquire);
+            compiler_fence();
             while (bits != 0) {
                 const auto bit = static_cast<std::size_t>(std::countr_zero(bits));
                 bits &= bits - 1;
                 Thread& t = *registry_[w * 32 + bit];
                 // Ignore stale requests (thread already timed out / was resumed).
                 if (t.state == ThreadState::WaitingNotify &&
-                    (t.notify_flags[t.wait_index].load(std::memory_order_acquire) & notify_flag::pending) != 0) {
+                    (t.notify_flags[t.wait_index].load(order_acquire) & notify_flag::pending) != 0) {
                     make_ready(t);
                 }
             }
@@ -735,7 +755,8 @@ private:
         if (deferred_.load(std::memory_order_relaxed) == nullptr) {
             return;  // a later post pends PendSV again
         }
-        Deferred* stack = deferred_.exchange(nullptr, std::memory_order_acquire);
+        Deferred* stack = deferred_.exchange(nullptr, order_acquire);
+        compiler_fence();
         Deferred* fifo = nullptr;
         while (stack != nullptr) {  // reverse: LIFO stack -> FIFO order
             Deferred* next = stack->next_;
@@ -746,7 +767,8 @@ private:
         while (fifo != nullptr) {
             Deferred* next = fifo->next_;
             // Clear first: the work may be posted again while (or after) it runs.
-            fifo->queued_.store(false, std::memory_order_release);
+            fifo->queued_.store(false, order_release);
+            compiler_fence();
             fifo->function_(fifo->context_);
             fifo = next;
         }
@@ -757,8 +779,9 @@ private:
     /// is never lost (worst case: a later wake with 0).
     static std::uint32_t clear_and_consume(Thread& t, std::size_t index) noexcept {
         t.notify_flags[index].fetch_and(static_cast<std::uint8_t>(~(notify_flag::waiting | notify_flag::pending)),
-                                        std::memory_order_acq_rel);
-        return t.notify_value[index].exchange(0, std::memory_order_acq_rel);
+                                        order_acq_rel);
+        compiler_fence();
+        return t.notify_value[index].exchange(0, order_acq_rel);
     }
 
     void exit_current() noexcept {

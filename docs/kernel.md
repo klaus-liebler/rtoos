@@ -12,6 +12,7 @@ struct MyConfig : rtos::DefaultConfig {
     static constexpr std::size_t timer_wheel_slots = 32; // power of two
     static constexpr std::size_t idle_stack_bytes = 512;
     static constexpr rtos::Tick initial_tick = 0;        // optional: start near the 32-bit wrap in tests
+    static constexpr bool run_statistics = true;         // optional: run_count/run_cycles per switch
 };
 ```
 
@@ -22,7 +23,7 @@ The `KernelConfig` concept rejects invalid values at compile time ([config.hpp](
 - **Preemptive, fixed priorities**, with an O(1) ready queue: one 32-bit bitmap, one CLZ.
 - **Round robin** between threads of equal priority.
 - **Preemption threshold:** a thread can run with a threshold above its priority. Threads that share data get the same threshold (a ceiling). They never preempt each other and need no mutex, while more urgent threads still preempt them.
-- **Run statistics** for task monitors: every thread counts how often it was switched in (`run_count`) and, with a port that has `cycle_count()` (Cortex-M33: DWT_CYCCNT, after `CycleCounter::enable()`), the CPU cycles it ran (`run_cycles`).
+- **Run statistics** for task monitors: every thread counts how often it was switched in (`run_count`) and, with a port that has `cycle_count()` (Cortex-M33: DWT_CYCCNT, after `CycleCounter::enable()`), the CPU cycles it ran (`run_cycles`). A config with `run_statistics = false` drops this work from every context switch (about 15 instructions on the Cortex-M33).
 - **Timeouts** are kept in a timer wheel. `Tick` is 32 bits (1 ms); `Kernel::now64()` extends it to 64 bits for clocks that must never wrap (OPC UA).
 - **Comparing times:** 32-bit points in time (ticks, ms) are compared with `rtos::reached(now, deadline)` and `rtos::earlier(a, b)` ([time.hpp](../include/rtos/time.hpp)), never with `<`/`>=`: after the wrap a deadline ahead would look long past.
 
@@ -63,3 +64,7 @@ The `KernelConfig` concept rejects invalid values at compile time ([config.hpp](
 
 - Host: [kernel_test.cpp](../tests/kernel_test.cpp), [sync_test.cpp](../tests/sync_test.cpp), [block_pool_test.cpp](../tests/block_pool_test.cpp) on the mock port. `KernelWrapTest` runs the kernel tests with `initial_tick` just below the 32-bit wrap.
 - Target: [apps/selftest](../apps/selftest/main.cpp) in QEMU, Renode and on the board ([examples](examples.md#fcu_selftest-the-kernel-on-the-real-mechanisms)).
+
+## Measurements against FreeRTOS
+
+[performance_comparisons](../performance_comparisons/README.md) runs `kbench` and the Thread-Metric suite on rtoos and on FreeRTOS on the same chip, compiler and flags, and explains where the differences come from.
