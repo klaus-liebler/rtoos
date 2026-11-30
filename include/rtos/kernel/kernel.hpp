@@ -123,6 +123,25 @@ public:
         typename Port::LockState state_;
     };
 
+    /// The kernel lock for an interrupt whose NVIC priority level is known at compile time
+    /// (the constant that programs its NVIC register): a zero-latency level does not compile,
+    /// and the run-time may_lock() check of Lock - an NVIC register read - is not needed.
+    template <unsigned IrqLevel>
+    class IsrLock {
+        static_assert(IrqLevel < Port::priority_levels, "NVIC priority level out of range");
+        static_assert(IrqLevel >= Port::kernel_priority,
+                      "a zero-latency interrupt (level < Port::kernel_priority) must not take the kernel lock");
+
+    public:
+        IsrLock() noexcept : state_(Port::lock()) {}
+        ~IsrLock() { Port::unlock(state_); }
+        IsrLock(const IsrLock&) = delete;
+        IsrLock& operator=(const IsrLock&) = delete;
+
+    private:
+        typename Port::LockState state_;
+    };
+
 private:
     /// Kernel lock for the port's switch and tick handlers. They always run at the
     /// kernel's own (lowest) priority, so the may_lock() check of Lock - an NVIC
@@ -212,6 +231,15 @@ public:
         return resume_locked(t);
     }
 
+    /// resume_from_isr() with the interrupt's NVIC level known at compile time (IsrLock): a
+    /// zero-latency level does not compile, the run-time priority checks drop out.
+    template <unsigned IrqLevel>
+    bool resume_from_isr(Thread& t) noexcept {
+        contract_assert(Port::in_isr());
+        IsrLock<IrqLevel> lock;
+        return resume_unlocked(t);
+    }
+
     // =====================================================================
     // Start-up and port hooks
     // =====================================================================
@@ -246,6 +274,9 @@ public:
         HandlerLock lock;
         Thread* prev = current_;
         prev->sp = sp;
+        if (yield_requested_) [[unlikely]] {
+            rotate_yielded(*prev);  // out of line: keeps the common switch path short
+        }
         // Software stack check complementing the hardware PSPLIM check (the register
         // spill done by the switch code itself is not covered by PSPLIM).
         contract_assert(reinterpret_cast<std::uintptr_t>(sp) >= prev->stack_limit);
@@ -316,19 +347,14 @@ public:
     // =====================================================================
 
     /// Give the CPU to the next ready thread of the same priority.
+    ///
+    /// No lock here: the rotation is done by the switch, under the lock it holds anyway
+    /// (switch_context), which saves a lock/unlock pair and its barriers per yield. The flag
+    /// is only written here and only read and cleared there, at the kernel's priority.
     void yield() noexcept {
         contract_assert(!Port::in_isr());
-        Lock lock;
-        Thread& self = *current_;
-        // The running thread is the front of its level unless a time slice already rotated
-        // it; a peer behind it gets the CPU. Without a peer there is nothing to yield to: a
-        // more urgent thread would already run (or is pending, then reschedule() sees it).
-        if (ready_.is_front(self) && ready_.has_peers(self)) {
-            ready_.rotate(self.priority);
-            Port::request_context_switch();
-            return;
-        }
-        reschedule();
+        yield_requested_ = true;
+        Port::request_context_switch();  // a compiler barrier: the flag is written before
     }
 
     /// Block the current thread for `ticks` system ticks (0 = yield).
@@ -372,8 +398,40 @@ public:
         }
     }
 
+    /// Signal `t` from an interrupt whose NVIC priority level is `IrqLevel` - the same
+    /// constant that programs its NVIC register (`Port::priority(IrqLevel)`), so the path is
+    /// chosen at compile time:
+    ///   * kernel-aware (IrqLevel >= Port::kernel_priority): under the kernel lock, the waiter
+    ///     is readied at once (no wake request, no drain in PendSV); a less urgent waiter
+    ///     costs no PendSV. Like FreeRTOS' FromISR API, without its run-time priority assert.
+    ///   * zero-latency (IrqLevel < Port::kernel_priority): the lock-free path below - the
+    ///     kernel lock does not mask such an interrupt, taking it there would corrupt the
+    ///     kernel's lists.
+    /// Calling the kernel-aware path from a zero-latency interrupt is the one way to break it:
+    /// pass the constant the NVIC priority is set from, never a literal.
+    template <unsigned IrqLevel>
+    void notify_from_isr(Thread& t, std::size_t index, std::uint32_t value,
+                         NotifyAction action = NotifyAction::SetBits) noexcept {
+        static_assert(IrqLevel < Port::priority_levels, "NVIC priority level out of range");
+        contract_assert(index < notify_slots);
+        contract_assert(Port::in_isr());
+        if constexpr (IrqLevel >= Port::kernel_priority) {
+            IsrLock<IrqLevel> lock;  // kernel-aware: the lock masks this interrupt
+            update_notify_value(t, index, value, action);
+            compiler_fence();  // the value before the pending flag
+            const std::uint8_t prev = t.notify_flags[index].fetch_or(notify_flag::pending, order_acq_rel);
+            if ((prev & notify_flag::waiting) != 0 && t.state == ThreadState::WaitingNotify) {
+                make_ready(t);
+                reschedule();
+            }
+        } else {
+            notify_lock_free(t, index, value, action);
+        }
+    }
+
     /// Signal `t` on slot `index` from an interrupt of ANY priority, including
-    /// zero-latency interrupts: only atomics, never the kernel lock.
+    /// zero-latency interrupts: only atomics, never the kernel lock. (With the priority
+    /// known at compile time, notify_from_isr<IrqLevel> is faster for kernel-aware ones.)
     void notify_from_isr(Thread& t, std::size_t index, std::uint32_t value,
                          NotifyAction action = NotifyAction::SetBits) noexcept {
         contract_assert(index < notify_slots);
@@ -603,6 +661,10 @@ private:
 
     bool resume_locked(Thread& t) noexcept {
         Lock lock;
+        return resume_unlocked(t);
+    }
+
+    bool resume_unlocked(Thread& t) noexcept {
         if (t.state != ThreadState::Suspended) {
             return false;
         }
@@ -653,6 +715,16 @@ private:
             return;
         }
         Port::request_context_switch();
+    }
+
+    /// yield() -> switch_context(): the yielding thread goes behind its peers - if it is still
+    /// the front of its level (a time slice or a wake-up may have changed that in between) and
+    /// has any.
+    [[gnu::noinline]] void rotate_yielded(Thread& prev) noexcept {
+        yield_requested_ = false;
+        if (prev.state == ThreadState::Ready && ready_.is_front(prev) && ready_.has_peers(prev)) {
+            ready_.rotate(prev.priority);
+        }
     }
 
     void make_ready(Thread& t) noexcept {
@@ -823,6 +895,7 @@ private:
     std::uint32_t context_switches_ = 0;
     std::uint32_t switched_in_cycles_ = 0;  ///< cycle count when current_ was switched in
     bool started_ = false;
+    bool yield_requested_ = false;  ///< yield() -> switch_context(): rotate the yielding thread
 
     Thread idle_{};
     alignas(8) std::array<std::byte, Cfg::idle_stack_bytes> idle_stack_{};

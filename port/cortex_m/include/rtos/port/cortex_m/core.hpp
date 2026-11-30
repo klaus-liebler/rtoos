@@ -51,6 +51,12 @@ struct CoreServices {
 
     using LockState = std::uint32_t;
 
+    /// The most urgent NVIC priority level the kernel lock masks: interrupts with a level below
+    /// it are zero-latency (Kernel::notify_from_isr<Level> picks its path by this at compile time).
+    static constexpr unsigned kernel_priority = KernelPriority;
+    /// Number of NVIC priority levels (2^PrioBits).
+    static constexpr unsigned priority_levels = 1u << PrioBits;
+
     static constexpr std::uint32_t kernel_basepri = (KernelPriority << (8 - PrioBits)) & 0xFFu;
     /// Least urgent priority, expressed in the implemented (upper) priority bits.
     static constexpr std::uint32_t lowest_priority = (0xFFu << (8 - PrioBits)) & 0xFFu;

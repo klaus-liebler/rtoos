@@ -184,6 +184,9 @@ void isr_waiter(void*) {
 }
 constexpr unsigned irq_kernel_aware = static_cast<unsigned>(chip::Irq::TIM2);
 constexpr unsigned irq_zero_latency = static_cast<unsigned>(chip::Irq::TIM3);
+// NVIC levels: the same constants program the NVIC and pick notify_from_isr<Level>'s path
+constexpr unsigned level_kernel_aware = 6;
+constexpr unsigned level_zero_latency = 1;
 
 // (e) pool
 struct Block {
@@ -263,9 +266,9 @@ void runner_main(void*) {
     // (d) interrupt -> thread
     isr_target = &spawn("isrwait", &isr_waiter, prio_waiter);
     run_isr_case("ISR pend -> handler entry (kernel-aware prio)", "ISR pend -> notified thread running (kernel-aware prio)",
-                 irq_kernel_aware, 6);
+                 irq_kernel_aware, level_kernel_aware);
     run_isr_case("ISR pend -> handler entry (zero-latency prio)", "ISR pend -> notified thread running (zero-latency prio)",
-                 irq_zero_latency, 1);
+                 irq_zero_latency, level_zero_latency);
 
     // (e) pool
     void* held = nullptr;
@@ -332,12 +335,12 @@ extern "C" {
 void TIM2_IRQHandler() noexcept {
     t_isr = CycleCounter::now();
     isr_entry.add(t_isr - t_start);
-    kernel.notify_from_isr(*isr_target, 0, 1, NotifyAction::Increment);
+    kernel.notify_from_isr<level_kernel_aware>(*isr_target, 0, 1, NotifyAction::Increment);
 }
 void TIM3_IRQHandler() noexcept {
     t_isr = CycleCounter::now();
     isr_entry.add(t_isr - t_start);
-    kernel.notify_from_isr(*isr_target, 0, 1, NotifyAction::Increment);
+    kernel.notify_from_isr<level_zero_latency>(*isr_target, 0, 1, NotifyAction::Increment);
 }
 }
 

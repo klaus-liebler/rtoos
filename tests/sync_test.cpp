@@ -104,6 +104,24 @@ TEST_F(SemaphoreTest, GiveFromKernelAwareIsr) {
     EXPECT_EQ(k.wait_end().result, WaitResult::Ok);
 }
 
+// The interrupt's NVIC level known at compile time: kernel-aware levels compile and hand the unit
+// over like give_from_isr(); a zero-latency level would not compile (static_assert in IsrLock).
+TEST_F(SemaphoreTest, GiveFromIsrWithCompileTimeLevelWakesTheWaiter) {
+    create(a, 5);
+    create(b, 10);
+    start();
+    ASSERT_TRUE(sem.try_take());
+    (void)sem.take_begin(rtos::wait_forever);
+    run_pendsv();
+    {
+        IsrScope isr;
+        EXPECT_TRUE(sem.give_from_isr<MockPort::kernel_priority>());
+    }
+    run_pendsv();
+    EXPECT_EQ(k.current(), &a.tcb);
+    EXPECT_EQ(k.wait_end().result, WaitResult::Ok);
+}
+
 using SemaphoreDeathTest = SemaphoreTest;
 
 TEST_F(SemaphoreDeathTest, GiveFromZeroLatencyIsrViolatesContract) {

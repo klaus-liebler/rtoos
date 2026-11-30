@@ -202,6 +202,47 @@ TEST_F(KernelTest, NotifyFromIsrWakesBlockedThreadAndPreempts) {
     EXPECT_EQ(*v, 0x9u);
 }
 
+// notify_from_isr<Level>: the path is chosen at compile time from the interrupt's NVIC level.
+// Kernel-aware (>= Port::kernel_priority): under the lock, the waiter is ready at once and the
+// switch is pended - no wake request left for PendSV. Zero-latency: the lock-free path, the lock
+// is never taken and the waiter waits for the drain in PendSV.
+TEST_F(KernelTest, NotifyFromKernelAwareIsrReadiesTheWaiterDirectly) {
+    create(a, 5);
+    create(b, 10);
+    start();
+    EXPECT_FALSE(k.notify_wait_begin(0, rtos::wait_forever).has_value());
+    run_pendsv();
+    ASSERT_EQ(k.current(), &b.tcb);
+    {
+        IsrScope isr;
+        k.notify_from_isr<MockPort::kernel_priority + 1>(a.tcb, 0, 0x3, NotifyAction::SetBits);
+        EXPECT_EQ(a.tcb.state, ThreadState::Ready) << "readied inside the ISR";
+        EXPECT_TRUE(switch_pending());
+    }
+    run_pendsv();
+    ASSERT_EQ(k.current(), &a.tcb);
+    EXPECT_EQ(k.notify_wait_end(0), std::optional<std::uint32_t>{0x3u});
+}
+
+TEST_F(KernelTest, NotifyFromZeroLatencyIsrStaysLockFree) {
+    create(a, 5);
+    create(b, 10);
+    start();
+    EXPECT_FALSE(k.notify_wait_begin(0, rtos::wait_forever).has_value());
+    run_pendsv();
+    ASSERT_EQ(k.current(), &b.tcb);
+    {
+        ZeroLatencyIsrScope isr;
+        const auto locks_before = MockPort::lock_depth;
+        k.notify_from_isr<MockPort::kernel_priority - 1>(a.tcb, 0, 0x5, NotifyAction::SetBits);
+        EXPECT_EQ(MockPort::lock_depth, locks_before) << "never the kernel lock";
+        EXPECT_EQ(a.tcb.state, ThreadState::WaitingNotify) << "readied by the next PendSV";
+    }
+    run_pendsv();
+    ASSERT_EQ(k.current(), &a.tcb);
+    EXPECT_EQ(k.notify_wait_end(0), std::optional<std::uint32_t>{0x5u});
+}
+
 TEST_F(KernelTest, NotificationSlotsAreIndependent) {
     create(a, 5);
     create(b, 10);

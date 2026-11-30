@@ -70,7 +70,7 @@ int tm_thread_create(int thread_id, int priority, void (*entry_function)(void)) 
 
 int tm_thread_resume(int thread_id) {
     Kernel::Thread& t = threads[static_cast<std::size_t>(thread_id)].tcb;
-    const bool ok = Kernel::in_isr() ? kernel.resume_from_isr(t) : kernel.resume(t);
+    const bool ok = Kernel::in_isr() ? kernel.resume_from_isr<tm_port::test_irq_level>(t) : kernel.resume(t);
     return ok ? TM_SUCCESS : TM_ERROR;
 }
 
@@ -108,7 +108,8 @@ int tm_semaphore_create(int) { return TM_SUCCESS; }
 int tm_semaphore_get(int) { return semaphore.try_take() ? TM_SUCCESS : TM_ERROR; }
 
 int tm_semaphore_put(int) {
-    const bool ok = Kernel::in_isr() ? semaphore.give_from_isr() : semaphore.give();
+    // the test interrupt's NVIC level is a compile-time constant: no run-time priority check
+    const bool ok = Kernel::in_isr() ? semaphore.give_from_isr<tm_port::test_irq_level>() : semaphore.give();
     return ok ? TM_SUCCESS : TM_ERROR;
 }
 

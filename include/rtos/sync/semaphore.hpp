@@ -72,6 +72,15 @@ public:
         return give_locked();
     }
 
+    /// give() from an interrupt whose NVIC priority level `IrqLevel` is known at compile time:
+    /// a zero-latency level does not compile, so the run-time may_lock() checks drop out.
+    template <unsigned IrqLevel>
+    bool give_from_isr() noexcept {
+        contract_assert(K::in_isr());
+        typename K::template IsrLock<IrqLevel> lock;
+        return give_unlocked();
+    }
+
     [[nodiscard]] std::uint32_t count() const noexcept {
         typename K::Lock lock;
         return count_;
@@ -80,6 +89,11 @@ public:
 private:
     bool give_locked() noexcept {
         typename K::Lock lock;
+        return give_unlocked();
+    }
+
+    /// The give itself; the caller holds the kernel lock.
+    bool give_unlocked() noexcept {
         if (kernel_.wake_one_locked(waiters_) != nullptr) {
             return true;  // handed over directly
         }

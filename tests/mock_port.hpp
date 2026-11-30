@@ -19,6 +19,8 @@
 struct MockPort {
     using LockState = std::uint32_t;
     static constexpr std::size_t min_stack_bytes = 64;
+    static constexpr unsigned kernel_priority = 5;  ///< as the Cortex-M ports: levels 0..4 zero-latency
+    static constexpr unsigned priority_levels = 16;
 
     struct Frame {
         rtos::PortEntry entry;
