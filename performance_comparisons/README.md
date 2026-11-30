@@ -20,6 +20,7 @@ Results: [RESULTS.md](RESULTS.md) (the numbers of the last run, with date and co
 | Kernel throughput (8 tests) | Thread-Metric (`thread_metric/`) | FreeRTOS | Thread-Metric (Eclipse ThreadX), used e.g. by the 2026 RTOS benchmark study of Beningo |
 | Kernel footprint | `kernel/size_*.cpp` (same application, minus the board) | FreeRTOS | |
 | OPC UA server footprint, heap per session | `opcua/open62541_footprint.cpp`, rto5s: `fcu_net` | open62541 (namespace 0 MINIMAL and REDUCED) | Footprint as in Imtiaz/Jasperneite 2013 (OPC UA down to the chip level) |
+| Full namespace 0: flash, RAM, lookup and browse cycles | `opcua/ns0_full_footprint.cpp` (rto5s compact tables), `perfcmp_open62541_FULL` with `run_o6_full_heap.py` (Renode, heap and stack only: the image does not fit the chip) | open62541 (namespace 0 FULL) | the same footprint metrics for the whole namespace 0 of the specification |
 | IP stack footprint | `net/net_footprint_*.cpp/.c` | lwIP 2.2 (NO_SYS, raw API) | |
 | IP stack on the wire: UDP round trip, TCP throughput, CPU load | `net/net_bench_*.cpp`, `net_bench.py` | lwIP on the same rto5s Ethernet driver | |
 | USB device footprint | `apps/stm32h743/usb_echo.cpp`, `usb/usb_footprint_tinyusb.c` | TinyUSB 0.21 (DWC2) | |
@@ -53,6 +54,7 @@ cmake --preset perfcmp-h743-lean && cmake --build --preset perfcmp-h743-lean
 python performance_comparisons/run_hw.py --build build/perfcmp-h743 --port COM10
 python performance_comparisons/net_bench.py --elf build/perfcmp-h743/performance_comparisons/perfcmp_netbench_rto5s16.elf --serial COM10
 python performance_comparisons/tools/footprints.py --build build/perfcmp-h743 --product build/arm-h743
+python performance_comparisons/run_o6_full_heap.py                   # open62541 FULL in Renode
 python performance_comparisons/tools/count_loc.py
 ```
 
@@ -62,6 +64,8 @@ python performance_comparisons/tools/count_loc.py
   (board: 192.168.250.2). The NUCLEO's Ethernet needs the LQFP144 pin database
   (`RTOS_STM32H743_PACKAGE`, set by the presets) and `RTOS_FCU_REV3_ON_NUCLEO` (HSI clock, its
   TX pins).
+- The ST-LINK console can replay the previous image's output when the same image runs twice in a
+  row (same banner): run another image in between or check that the numbers changed.
 - `profile.py` is a sampling profiler for the network images (`*_prof`).
 - The STM32H563 builds (`perfcmp`, `perfcmp-lean`) are kept for the earlier FCU revisions.
 
@@ -71,7 +75,7 @@ python performance_comparisons/tools/count_loc.py
 |---|---|
 | `kernel/` | FreeRTOS kbench, footprint applications, FreeRTOSConfig.h, the cache-off hook |
 | `thread_metric/` | Thread-Metric porting layers for rto5s and FreeRTOS |
-| `opcua/` | open62541 on the board: EventLoop and connection manager in memory, a scripted client |
+| `opcua/` | open62541 on the board: EventLoop and connection manager in memory, a scripted client; `ns0_full_footprint.cpp` (the full namespace 0 in the rto5s address space); `o6_full_heap.resc` (Renode platform with memory added for open62541 FULL) |
 | `net/` | IP stack footprint and on-the-wire images, lwIP configurations, load meter, profiler |
 | `usb/` | TinyUSB CDC-ACM image |
 | `tools/` | map and symbol attribution, footprints, lines of code |

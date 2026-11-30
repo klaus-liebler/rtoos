@@ -309,7 +309,7 @@ bool Subscriptions::HandleCreateMonitoredItems(const ServiceContext &ctx, const 
         StatusCode status = ApplyParameters(candidate, *s, r, sampling, queue, decodeFailed);
         if(decodeFailed) return false;
         if(IsGood(status)) {
-            if(candidate.node == nullptr) status = StatusCode::BadNodeIdUnknown;
+            if(!candidate.node) status = StatusCode::BadNodeIdUnknown;
             else if(mode < 0 || mode > 2) status = StatusCode::BadMonitoringModeInvalid;
             else if(ReadAttribute(ctx, nodeId, attributeId).status == StatusCode::BadAttributeIdInvalid)
                 status = StatusCode::BadAttributeIdInvalid;
@@ -317,7 +317,7 @@ bool Subscriptions::HandleCreateMonitoredItems(const ServiceContext &ctx, const 
                 status = NumericRangeValid(indexRange.value) ? StatusCode::BadIndexRangeNoData : StatusCode::BadIndexRangeInvalid;
             else if(!dataEncoding.name.empty())
                 status = StatusCode::BadDataEncodingInvalid;
-            else if(candidate.deadband == Deadband::Absolute && !IsNumericDataType(ctx.addressSpace, candidate.node->dataType))
+            else if(candidate.deadband == Deadband::Absolute && !IsNumericDataType(ctx.addressSpace, candidate.node.dataType()))
                 status = StatusCode::BadFilterNotAllowed;
         }
         MonitoredItem *slot = nullptr;
@@ -530,7 +530,7 @@ void Subscriptions::Enqueue(MonitoredItem &item, const Sample &sample) {
 }
 
 void Subscriptions::SampleItem(const ServiceContext &ctx, MonitoredItem &item, DateTime now) {
-    const AttributeValue v = ReadAttribute(ctx, item.node->nodeId, item.attributeId);
+    const AttributeValue v = ReadAttribute(ctx, item.node.nodeId(), item.attributeId);
     bool changed = !item.sampled || v.status != item.lastStatus;
     if(!changed && item.trigger != Trigger::Status) {
         if(item.deadband == Deadband::Absolute && IsNumeric(v.value) && IsNumeric(item.lastValue))

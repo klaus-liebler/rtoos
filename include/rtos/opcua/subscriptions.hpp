@@ -89,7 +89,7 @@ private:
         bool used = false;
         UInt32 id = 0;
         UInt32 subscriptionId = 0;
-        const Node *node = nullptr;
+        NodeRef node;
         UInt32 attributeId = 0;
         UInt32 clientHandle = 0;
         MonitoringMode mode = MonitoringMode::Reporting;

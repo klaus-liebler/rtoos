@@ -217,8 +217,12 @@ struct WriteValue {
 
 class ServiceTest : public ::testing::Test {
 public:
+    /// `space`: the address space the services run on (kSpace, or e.g. one with the full
+    /// namespace 0: opcua_ns0_full_test.cpp)
+    explicit ServiceTest(const ua::AddressSpace& space = kSpace) : ctx{space, false} {}
+
     ua::ViewState view;
-    ua::ServiceContext ctx{kSpace, false};
+    ua::ServiceContext ctx;
     std::array<Byte, 4096> request{};
     std::array<Byte, 16384> response{};
 

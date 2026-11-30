@@ -49,6 +49,7 @@ add_executable(rtos_tests
     opcua_o6_view_test.cpp
     opcua_o6_attributes_test.cpp
     opcua_o6_subscriptions_test.cpp
+    opcua_ns0_full_test.cpp
     opcua_codec_test.cpp
     terminal_test.cpp
     plc_vm_test.cpp

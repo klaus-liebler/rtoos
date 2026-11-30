@@ -1,8 +1,8 @@
 # Results
 
 NUCLEO-H743ZI (STM32H743ZIT6, Cortex-M7, 400 MHz from the HSI, flash wait states as
-`rcc::configure_clocks` sets them for VOS1), GCC 16.2 `-Os`, 2026-11-30. rto5s at commit 8a8fd87 (plus this
-directory); FreeRTOS-Kernel 54c60e7 (V11.1.0+, ARM_CM4F), open62541 9e92391 (v1.5.9-853),
+`rcc::configure_clocks` sets them for VOS1), GCC 16.2 `-Os`, 2026-11-30. rto5s with the commit of this file
+(the caches-off rows: commit 8a8fd87); FreeRTOS-Kernel 54c60e7 (V11.1.0+, ARM_CM4F), open62541 9e92391 (v1.5.9-853),
 lwIP a33328d (2.2.2-dev), TinyUSB befe85e (0.21.0), Thread-Metric from Eclipse ThreadX b2868c3.
 Times in core cycles (DWT_CYCCNT; 400 cycles = 1 us), averages of 1000 runs. "rto5s lean": the
 FreeRTOS feature set (no contract checks, no run statistics). Why the numbers are what they are:
@@ -12,15 +12,16 @@ FreeRTOS feature set (no contract checks, no run statistics). Why the numbers ar
 
 | Path | rto5s | rto5s lean | FreeRTOS |
 |---|---:|---:|---:|
-| notify -> waiting thread runs | 602 | 442 | **360** |
-| notify ping-pong, 2 switches | 1555 | **1099** | 1153 |
-| semaphore give -> waiting thread runs | 576 | **371** | 429 |
-| semaphore give + take, no waiter | 154 | **107** | 152 |
-| queue round trip via a thread, 2 switches | 1369 | **946** | 1580 |
-| queue send + receive, same thread | 179 | **136** | 191 |
-| interrupt -> notified thread runs | 648 | 546 | **383** |
+| notify -> waiting thread runs | 621 | 467 | **360** |
+| notify ping-pong, 2 switches | 1590 | 1180 | **1153** |
+| semaphore give -> waiting thread runs | 600 | **408** | 429 |
+| semaphore give + take, no waiter | 154 | **108** | 152 |
+| queue round trip via a thread, 2 switches | 1398 | **987** | 1580 |
+| queue send + receive, same thread | 176 | **136** | 191 |
+| interrupt -> notified thread runs (kernel-aware level, `notify_from_isr<Level>`) | 660 | 521 | **383** |
+| interrupt -> notified thread runs (zero-latency level, lock-free) | 648 | 545 | not allowed |
 | interrupt -> handler entry | 18 | 18 | 19 |
-| fixed-block pool allocate + free (FreeRTOS: heap_4 64 B) | 205 | **174** | 269 |
+| fixed-block pool allocate + free (FreeRTOS: heap_4 64 B) | 207 | **174** | 269 |
 
 Caches off (rto5s / FreeRTOS): notify 1922 / 1194, ping-pong 4851 / 4271, semaphore -> waiter
 1974 / 1437, semaphore no waiter 458 / 532, queue round trip 4396 / 5733, queue send + receive
@@ -30,14 +31,21 @@ Caches off (rto5s / FreeRTOS): notify 1922 / 1194, ping-pong 4851 / 4271, semaph
 
 | Test | rto5s | rto5s lean | FreeRTOS |
 |---|---:|---:|---:|
-| Basic processing (calibration, no kernel) | 2 921 686 | 2 921 679 | 2 921 974 |
-| Cooperative scheduling | 33 555 893 | 42 563 001 | **65 706 239** |
-| Preemptive scheduling | 19 009 550 | **23 391 959** | 22 389 286 |
-| Interrupt processing | 44 975 144 | 66 269 986 | **69 351 811** |
-| Interrupt preemption processing | 10 997 826 | 16 604 970 | **17 096 067** |
-| Message processing | 41 901 448 | 50 788 240 | **53 318 671** |
-| Synchronization processing | 73 597 478 | **99 139 145** | 77 404 729 |
-| Memory allocation (FreeRTOS: heap_4) | 55 538 233 | **64 149 712** | 43 946 244 |
+| Basic processing (calibration, no kernel) | 2 921 623 | 2 921 625 | 2 921 974 |
+| Cooperative scheduling | 39 452 259 | 47 822 201 | **65 706 239** |
+| Preemptive scheduling | 17 864 232 | **22 832 759** | 22 389 286 |
+| Interrupt processing | 58 115 023 | 66 275 024 | **69 351 811** |
+| Interrupt preemption processing | 12 076 508 | 15 419 993 | **17 096 067** |
+| Message processing | 42 356 679 | 50 770 512 | **53 318 671** |
+| Synchronization processing | 73 595 603 | **99 142 102** | 77 404 729 |
+| Memory allocation (FreeRTOS: heap_4) | 55 787 126 | **64 148 235** | 43 946 244 |
+
+Against commit 8a8fd87 (before the interrupt path with a compile-time level and the yield
+through PendSV): cooperative +18 % (33.6 M), interrupt processing +29 % (45.0 M), interrupt
+preemption +10 % (11.0 M), preemptive -6 % (19.0 M); the kbench thread paths moved by -1 to +8 %.
+Their instructions did not change: the same kbench image with the yield check removed from the
+switch gives the same numbers within 2 %, and the move follows where the linker places the code
+(see "Where rto5s is slower").
 
 Caches off (rto5s / FreeRTOS): basic 404 703 / 404 999, cooperative 10 289 984 / 23 835 475,
 preemptive 5 475 821 / 6 429 996, interrupt 14 488 117 / 21 041 467, interrupt preemption
@@ -52,9 +60,27 @@ The same application on both implementations, the component's share of the image
 | Component | rto5s flash / RAM | Reference flash / RAM |
 |---|---|---|
 | Kernel + port (4 threads with 1 KiB stacks, notify, semaphore, 2 queues) | **3 990 B** / 5 904 B | FreeRTOS 5 342 B / 5 988 B |
-| OPC UA server (rto5s: Basic256Sha256 glue included, wolfCrypt not) | **63.8 KB**, of it 24.4 KB constexpr address space / **0 B heap**, 69 KB static for 2 clients | open62541 MINIMAL 135.5 KB, REDUCED 197.7 KB (no encryption) / heap after start 23.7 KB resp. 67.5 KB, +3.1 KB per session, peak with one session 36.0 KB resp. 79.7 KB, allocator arena 51.8 KB resp. 117.2 KB |
+| OPC UA server (rto5s: Basic256Sha256 glue included, wolfCrypt not) | **63.8 KB** with the 55-node base namespace 0 (24.4 KB constexpr address space); 294.1 KB with the full namespace 0 (247.3 KB of compact tables, the FCU's configuration) / **0 B heap**, 69 KB static for 2 clients | open62541 MINIMAL 135.5 KB, REDUCED 197.7 KB, FULL 2 453.1 KB (no encryption) / heap after start 23.7 KB resp. 67.5 KB resp. 1 664 KB, +3.1 KB per session, peak with one session 36.0 KB resp. 79.7 KB resp. 1 877 KB, allocator arena 51.8 KB resp. 117.2 KB resp. 2 791 KB |
 | IP stack (ARP, IPv4, ICMP, UDP, TCP, DHCP, DNS, mDNS, SNTP) | **18.5 KB** / 3.6 KB + 25.1 KB for 16 packet buffers | lwIP 39.4 KB (36.0 KB without assertions) / 35.1 KB with 16 pbufs and a 6 KB heap |
 | USB device, CDC-ACM, controller driver | **5.2 KB** / 2.4 KB | TinyUSB 9.2 KB / **1.8 KB** |
+
+## The full OPC UA namespace 0
+
+All 5477 nodes and 13129 references of the specification's namespace 0 (`Opc.Ua.NodeSet2.xml`,
+UA 1.05.07). rto5s keeps them as compact constexpr tables in flash (`rtos/opcua/ns0_full.hpp`,
+generated by `tools/gen_ns0_compact.py`; the FCU application uses them), open62541 builds them in
+its heap at start-up (`UA_NAMESPACE_ZERO=FULL`). Times on the board (`perfcmp_ns0_full`), open62541's
+heap and stack in Renode (`run_o6_full_heap.py`: the image fits neither the chip's flash nor its
+RAM; allocation sizes do not depend on the emulator).
+
+| | rto5s | open62541 FULL |
+|---|---|---|
+| Flash | **247 KB** of tables (nodes 110 KB at 20 B, references 79 KB at 6 B, inverse index 26 KB, names 33 KB); the FCU image grew by 230 KB | 2 454 KB of code (the generated node functions): **does not fit** the 2 MB flash |
+| RAM for the address space | **0 B** | heap after start-up 1 664 KB in 93 719 allocations, peak 1 877 KB, allocator arena 2 791 KB |
+| Stack while starting | - | 258 KB (more than the 128 KB DTCM: the first run overflowed it) |
+| Find a node (`FindNode`, every ns0 id) | 374 cycles average, 647 worst | - |
+| Read BrowseName through the Read service path | 1 219 cycles average, 1 541 worst | - |
+| Browse Server (26 forward references) / Objects (4) | 3 032 / 817 cycles | - |
 
 ## Ethernet on the wire
 
@@ -85,11 +111,12 @@ does not have; [docs/performance.md](../docs/performance.md) has the details.
 
 | Gap (caches on) | Causes | With the FreeRTOS feature set (lean) | By design or open |
 |---|---|---|---|
-| **Notify -> waiting thread**: 602 vs 360 cycles | Contract checks on the target (stack limit in the switch, priority bounds, `may_lock`: about 90 cycles on the Cortex-M7), per-thread run statistics in every switch (DWT read, 64-bit add: about 25 cycles), preemption-threshold bookkeeping in the selection, the two-phase wait (after resuming, the waiter takes the lock and clears its flags atomically because an interrupt may notify at any time), several small out-of-line functions at `-Os` | 442 cycles, still 23 % behind | Contracts and run statistics are project choices (the latter switchable: `Config::run_statistics`); threshold and two-phase wait by design. Already removed on the way: PendSV for a less urgent waiter, DMB barriers of the kernel atomics (single core), the unchecked lock in switch/tick |
-| **Interrupt -> notified thread**: 648 vs 383 cycles | All of the above, plus the **lock-free notification from interrupts**: `notify_from_isr()` only sets atomics and a wake bit, and PendSV readies the thread (`drain_wake_requests`) instead of the ISR inserting it into the ready list under BASEPRI as FreeRTOS does | 546 cycles, 43 % behind | By design: rto5s lets interrupts of *any* priority notify, also the zero-latency ones above the kernel mask, which FreeRTOS forbids. A direct path for kernel-aware interrupts would close most of the gap (open) |
-| **Thread-Metric cooperative scheduling**: 33.6 M vs 65.7 M | `yield()` takes the kernel lock, rotates the ready list (unlink + insert) and pends PendSV; the switch then runs the full selection with threshold rules, contracts and statistics. FreeRTOS' yield is one PendSV whose `vTaskSwitchContext` advances a list index (`listGET_OWNER_OF_NEXT_ENTRY`) - about 69 instructions per yield against rto5s' 196 | 42.6 M, still 35 % behind | Partly by design (threshold, contracts); a cheaper round-robin rotation is open |
-| **Thread-Metric interrupt (preemption) processing**: 45.0 M vs 69.4 M (11.0 M vs 17.1 M) | The interrupt path above; the semaphore given in the ISR (`give_from_isr`) also checks `may_lock()`, which reads the NVIC priority of the active interrupt | 66.3 M (16.6 M): within 4 % | Contracts on the target |
-| **Thread-Metric preemptive scheduling, message processing**: 19.0 M vs 22.4 M, 41.9 M vs 53.3 M | Switch costs as above (resume/suspend of threads, queue wake-ups) | 23.4 M (ahead), 50.8 M (5 % behind) | Contracts and run statistics |
+| **Notify -> waiting thread**: 621 vs 360 cycles | Contract checks on the target (stack limit in the switch, priority bounds, `may_lock`: about 90 cycles on the Cortex-M7), per-thread run statistics in every switch (DWT read, 64-bit add: about 25 cycles), preemption-threshold bookkeeping in the selection, the two-phase wait (after resuming, the waiter takes the lock and clears its flags atomically because an interrupt may notify at any time), several small out-of-line functions at `-Os` | 467 cycles, still 30 % behind | Contracts and run statistics are project choices (the latter switchable: `Config::run_statistics`); threshold and two-phase wait by design. Already removed on the way: PendSV for a less urgent waiter, DMB barriers of the kernel atomics (single core), the unchecked lock in switch/tick |
+| **Interrupt -> notified thread**: 660 vs 383 cycles | All of the above. The kernel-aware path (`notify_from_isr<Level>`) now readies the thread in the ISR under the lock like FreeRTOS, but the time to the thread is the switch, and that is where the costs above are; the saved drain in PendSV is eaten by the lock in the ISR | 521 cycles, 36 % behind | Contracts, statistics, threshold by design. The zero-latency path (lock-free, 648 / 545 cycles) is what FreeRTOS does not have at all |
+| **Thread-Metric cooperative scheduling**: 39.5 M vs 65.7 M (was 33.6 M) | `yield()` now only sets a flag and pends PendSV; the switch rotates under its own lock (one lock round trip less). What remains is the switch itself with threshold rules, contracts and statistics; FreeRTOS' `vTaskSwitchContext` advances a list index | 47.8 M, 27 % behind | Contracts, statistics, threshold. Same-priority yield matters little in a preemptive RTOS (docs/performance.md) |
+| **Thread-Metric interrupt (preemption) processing**: 58.1 M vs 69.4 M (12.1 M vs 17.1 M), was 45.0 M (11.0 M) | `give_from_isr<Level>()` with the interrupt's NVIC level as a template argument: the run-time `may_lock()` check (an NVIC register read) is gone; a zero-latency level does not compile | 66.3 M (15.4 M): 4 % (10 %) behind | Contracts on the target |
+| **Thread-Metric preemptive scheduling**: 17.9 M vs 22.4 M (was 19.0 M) | Switch costs (resume/suspend, contracts, statistics). The 6 % against 8a8fd87 is not in the executed instructions: the yield check in the switch costs 1 % (measured without it), the rest follows code placement | 22.8 M (ahead) | Open: pin code placement (function alignment) to make such comparisons stable |
+| **Thread-Metric message processing**: 42.4 M vs 53.3 M | Switch costs as above (queue wake-ups) | 50.8 M (5 % behind) | Contracts and run statistics |
 | **TCP CPU load at the same throughput**: board -> PC 13.8 % vs 9.5 % (4 segments), 35 % vs 21 % (16 segments) | The comfort interface `write()` copies the payload into the segment buffer in the non-cacheable DMA region (lwIP's chargen hands a static buffer to `tcp_write` without copying and copies once into the driver buffer, in cached memory until then); per pass of the network loop rto5s also runs its services and TCP timers (`Tcp::service`), lwIP only its due timeouts | - | Receive is on par since the zero-copy `consume()` (12.7 % vs 12.9 %). For sending, `allocate()` + `send()` builds a segment in place without the extra copy; the benchmark keeps `write()` as the common case |
 | **TCP send stalled once in three runs** (window 16 segments) | When the driver's transmit ring is full, `Stack::send_frame()` drops the frame and TCP recovers only by retransmission timeouts, which chain with exponential backoff when several segments are missing | - | Open: back-pressure from the driver into TCP instead of the drop. Until then: at least as many TX descriptors as the window has segments |
 | **USB RAM**: 2.4 KB vs 1.8 KB | rto5s' `CdcAcm<>` keeps two 512-byte FIFOs plus the controller's per-endpoint state as static objects; TinyUSB configured with the same FIFO sizes shares its endpoint buffers | - | Template parameters (`CdcAcm<Rx, Tx>`) |

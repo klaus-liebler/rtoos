@@ -95,9 +95,12 @@ AttributeValue ReadNodeAttribute(const ServiceContext &ctx, const Node &node, UI
 StatusCode WriteNodeAttribute(const ServiceContext &ctx, const NodeId &nodeId, UInt32 attributeId,
                               const String &indexRange, const Variant &value, Byte mask, StatusCode status,
                               DateTime sourceTimestamp) {
-    const Node *node = ctx.addressSpace.FindNode(nodeId);
-    if(!node) return StatusCode::BadNodeIdUnknown;
+    const NodeRef ref = ctx.addressSpace.FindNode(nodeId);
+    if(!ref) return StatusCode::BadNodeIdUnknown;
     if(attributeId == 0 || attributeId > ns0::ATTRIBUTE_ID_MAX) return StatusCode::BadAttributeIdInvalid;
+    // a node of the compact namespace 0 has no WriteCallback: not writable (below)
+    const Node copy = ref.full() ? Node{} : ref.Get();
+    const Node *node = ref.full() ? ref.full() : &copy;
     // An attribute the node class does not have is invalid; one it has is not writable
     // (WriteMask 0) -- only Value is.
     const AttributeValue current = ReadNodeAttribute(ctx, *node, attributeId);
@@ -166,11 +169,11 @@ NodeId TypeDefinitionOf(const AddressSpace &as, const NodeId &id) {
 }
 
 bool ReferenceMatches(const AddressSpace &as, const ReferenceEntry &ref, const ViewState::Continuation &c) {
-    if(c.refType != nullptr && !IsReferenceTypeMatch(as, ref.referenceTypeId, c.refType->nodeId, c.includeSubtypes))
+    if(c.refType && !IsReferenceTypeMatch(as, ref.referenceTypeId, c.refType.nodeId(), c.includeSubtypes))
         return false;
     if(c.nodeClassMask != 0) {
-        const Node *target = as.FindNode(ref.targetId);
-        if(target == nullptr || (static_cast<UInt32>(target->nodeClass) & c.nodeClassMask) == 0) return false;
+        const NodeRef target = as.FindNode(ref.targetId);
+        if(!target || (static_cast<UInt32>(target.nodeClass()) & c.nodeClassMask) == 0) return false;
     }
     return true;
 }
@@ -179,7 +182,7 @@ bool ReferenceMatches(const AddressSpace &as, const ReferenceEntry &ref, const V
 template <class F>
 void ForEachMatch(const AddressSpace &as, const ViewState::Continuation &c, F &&fn) {
     const auto visit = [&](bool forward) {
-        as.ForEachReference(c.node->nodeId, forward, [&](const ReferenceEntry &r) {
+        as.ForEachReference(c.node.nodeId(), forward, [&](const ReferenceEntry &r) {
             if(ReferenceMatches(as, r, c)) fn(r);
         });
     };
@@ -188,15 +191,15 @@ void ForEachMatch(const AddressSpace &as, const ViewState::Continuation &c, F &&
 }
 
 bool EncodeReferenceDescription(ByteWriter &w, const AddressSpace &as, const ReferenceEntry &ref, UInt32 mask) {
-    const Node *target = as.FindNode(ref.targetId);
+    const NodeRef target = as.FindNode(ref.targetId);
     if(!EncodeNodeId(w, (mask & RESULT_REFERENCE_TYPE) ? ref.referenceTypeId : NodeId())) return false;
     if(!w.WriteBoolean((mask & RESULT_IS_FORWARD) ? ref.isForward : false)) return false;
     if(!EncodeExpandedNodeId(w, ref.targetId)) return false;
-    if(!EncodeQualifiedName(w, (target && (mask & RESULT_BROWSE_NAME)) ? target->browseName : QualifiedName{}))
+    if(!EncodeQualifiedName(w, (target && (mask & RESULT_BROWSE_NAME)) ? target.browseName() : QualifiedName{}))
         return false;
-    if(!EncodeLocalizedText(w, (target && (mask & RESULT_DISPLAY_NAME)) ? target->displayName : LocalizedText{}))
+    if(!EncodeLocalizedText(w, (target && (mask & RESULT_DISPLAY_NAME)) ? target.displayName() : LocalizedText{}))
         return false;
-    if(!w.WriteInt32((target && (mask & RESULT_NODE_CLASS)) ? static_cast<Int32>(target->nodeClass) : 0)) return false;
+    if(!w.WriteInt32((target && (mask & RESULT_NODE_CLASS)) ? static_cast<Int32>(target.nodeClass()) : 0)) return false;
     return EncodeExpandedNodeId(w, (mask & RESULT_TYPE_DEFINITION) ? TypeDefinitionOf(as, ref.targetId) : NodeId());
 }
 
@@ -246,10 +249,11 @@ bool EncodeBrowseError(ByteWriter &w, StatusCode status) {
 // ---- public helpers --------------------------------------------------------------------------------
 
 AttributeValue ReadAttribute(const ServiceContext &ctx, const NodeId &nodeId, UInt32 attributeId) {
-    const Node *node = ctx.addressSpace.FindNode(nodeId);
-    if(!node) return {StatusCode::BadNodeIdUnknown, {}};
+    const NodeRef ref = ctx.addressSpace.FindNode(nodeId);
+    if(!ref) return {StatusCode::BadNodeIdUnknown, {}};
     if(attributeId == 0 || attributeId > ns0::ATTRIBUTE_ID_MAX) return {StatusCode::BadAttributeIdInvalid, {}};
-    return ReadNodeAttribute(ctx, *node, attributeId);
+    if(const Node *node = ref.full()) return ReadNodeAttribute(ctx, *node, attributeId);
+    return ReadNodeAttribute(ctx, ref.Get(), attributeId);  // compact namespace 0
 }
 
 bool EncodeDataValue(ByteWriter &w, const AttributeValue &v, TimestampsToReturn timestamps, bool valueAttribute,
@@ -482,7 +486,7 @@ bool HandleBrowse(const ServiceContext &ctx, ViewState &view, const RequestHeade
 
         ViewState::Continuation c;
         c.node = as.FindNode(nodeId);
-        c.refType = referenceTypeId.IsNull() ? nullptr : as.FindNode(referenceTypeId);
+        c.refType = referenceTypeId.IsNull() ? NodeRef{} : as.FindNode(referenceTypeId);
         c.includeSubtypes = includeSubtypes;
         c.direction = direction;
         c.nodeClassMask = nodeClassMask;
@@ -490,8 +494,8 @@ bool HandleBrowse(const ServiceContext &ctx, ViewState &view, const RequestHeade
         c.maxReferences = requestedMaxPerNode;
         StatusCode status = StatusCode::Good;
         if(direction < 0 || direction > 2) status = StatusCode::BadBrowseDirectionInvalid;
-        else if(c.node == nullptr) status = StatusCode::BadNodeIdUnknown;
-        else if(!referenceTypeId.IsNull() && (c.refType == nullptr || c.refType->nodeClass != NodeClass::ReferenceType))
+        else if(!c.node) status = StatusCode::BadNodeIdUnknown;
+        else if(!referenceTypeId.IsNull() && (!c.refType || c.refType.nodeClass() != NodeClass::ReferenceType))
             status = StatusCode::BadReferenceTypeIdInvalid;
         if(!(IsGood(status) ? EncodeBrowseResult(w, as, view, c) : EncodeBrowseError(w, status))) return false;
     }
@@ -551,10 +555,10 @@ bool HandleTranslateBrowsePaths(const ServiceContext &ctx, const RequestHeader &
         if(!requestBody.ReadInt32(elements)) return false;
 
         // breadth first, one path element at a time; the node sets live in the address space
-        std::array<const Node *, MAX_PATH_TARGETS> current{}, next{};
+        std::array<NodeRef, MAX_PATH_TARGETS> current{}, next{};
         size_t currentCount = 0;
         StatusCode status = StatusCode::Good;
-        if(const Node *s = as.FindNode(start)) current[currentCount++] = s;
+        if(const NodeRef s = as.FindNode(start)) current[currentCount++] = s;
         else status = StatusCode::BadNodeIdUnknown;
         if(IsGood(status) && elements <= 0) status = StatusCode::BadNothingToDo;
         if(IsGood(status) && elements > MAX_BROWSE_PATH_ELEMENTS) status = StatusCode::BadTooManyOperations;
@@ -569,18 +573,18 @@ bool HandleTranslateBrowsePaths(const ServiceContext &ctx, const RequestHeader &
             if(!DecodeQualifiedName(requestBody, targetName)) return false;
             if(!IsGood(status)) continue; // keep decoding the rest of the path
             if(targetName.name.empty()) { status = StatusCode::BadBrowseNameInvalid; continue; }
-            const Node *refType = referenceTypeId.IsNull() ? nullptr : as.FindNode(referenceTypeId);
-            if(!referenceTypeId.IsNull() && (refType == nullptr || refType->nodeClass != NodeClass::ReferenceType)) {
+            const NodeRef refType = referenceTypeId.IsNull() ? NodeRef{} : as.FindNode(referenceTypeId);
+            if(!referenceTypeId.IsNull() && (!refType || refType.nodeClass() != NodeClass::ReferenceType)) {
                 status = StatusCode::BadReferenceTypeIdInvalid;
                 continue;
             }
             size_t nextCount = 0;
             for(size_t n = 0; n < currentCount; n++) {
-                as.ForEachReference(current[n]->nodeId, !isInverse, [&](const ReferenceEntry &r) {
-                    if(refType != nullptr && !IsReferenceTypeMatch(as, r.referenceTypeId, refType->nodeId, includeSubtypes))
+                as.ForEachReference(current[n].nodeId(), !isInverse, [&](const ReferenceEntry &r) {
+                    if(refType && !IsReferenceTypeMatch(as, r.referenceTypeId, refType.nodeId(), includeSubtypes))
                         return;
-                    const Node *target = as.FindNode(r.targetId);
-                    if(target == nullptr || !(target->browseName == targetName) || nextCount == next.size()) return;
+                    const NodeRef target = as.FindNode(r.targetId);
+                    if(!target || !(target.browseName() == targetName) || nextCount == next.size()) return;
                     for(size_t k = 0; k < nextCount; k++)
                         if(next[k] == target) return;
                     next[nextCount++] = target;
@@ -599,7 +603,7 @@ bool HandleTranslateBrowsePaths(const ServiceContext &ctx, const RequestHeader &
         }
         if(!w.WriteInt32(static_cast<Int32>(currentCount))) return false;
         for(size_t n = 0; n < currentCount; n++) {
-            if(!EncodeExpandedNodeId(w, current[n]->nodeId)) return false;
+            if(!EncodeExpandedNodeId(w, current[n].nodeId())) return false;
             if(!w.WriteUInt32(0xFFFF'FFFFu)) return false; // RemainingPathIndex: the whole path matched
         }
     }

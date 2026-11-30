@@ -180,10 +180,12 @@ constexpr std::array ua_app_nodes = {
     ua_variable(5000, "Led", ua::ns0::DataType_UInt16, ua_led, /*writable*/ true),
     ...
 };
-constexpr auto ua_nodes = ua::JoinNodes(ua::kBaseNodes, ua_app_nodes);
-constexpr auto ua_references = ua::JoinReferences(ua::kBaseReferences, ua_app_references);
-static_assert(ua::AllReferencesResolve(ua_nodes, ua_references));   // checked at compile time
-constexpr ua::AddressSpace ua_space(ua_nodes, ua_references);
+// the full namespace 0 of the specification in flash (docs/opcua.md), the live Server
+// variables and the FCU's nodes in front
+constexpr auto ua_nodes = ua::JoinNodes(ua::kNs0LiveNodes, ua_app_nodes);
+static_assert(ua::AllReferencesResolve(ua_nodes, ua_app_references, &ua::kNs0Full));   // at compile time
+static_assert(ua::NodesReplaceNs0Consistently(ua_nodes, &ua::kNs0Full));
+constexpr ua::AddressSpace ua_space(ua_nodes, ua_app_references, &ua::kNs0Full);
 net::OpcUaServer<Stack, 2> opcua{stack, ua_space, "opc.tcp://fcu.local:4840"};
 ```
 

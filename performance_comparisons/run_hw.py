@@ -30,6 +30,8 @@ IMAGES = [
     # open62541's heap after start-up and per client session (the image prints it)
     ("performance_comparisons/perfcmp_open62541_MINIMAL.elf", "open62541 footprint", "O6 RESULT", 60),
     ("performance_comparisons/perfcmp_open62541_REDUCED.elf", "open62541 footprint", "O6 RESULT", 60),
+    # the full namespace 0 as constexpr tables in flash: lookup and browse cycles
+    ("performance_comparisons/perfcmp_ns0_full.elf", "rto5s full namespace 0", "NS0 RESULT", 60),
 ]
 for test in ["basic_processing", "cooperative_scheduling", "preemptive_scheduling", "interrupt_processing",
              "interrupt_preemption_processing", "message_processing", "synchronization_processing", "memory_allocation"]:
@@ -57,7 +59,7 @@ $p.Close()
 [Console]::Out.Write($text)
 """
 
-KEEP = re.compile(r"KBENCH|SIZE RESULT|O6 |Thread-Metric|Time Period Total|TM RESULT|ERROR")
+KEEP = re.compile(r"NS0 |KBENCH|SIZE RESULT|O6 |Thread-Metric|Time Period Total|TM RESULT|ERROR")
 
 
 def run_image(elf: Path, port: str, banner: str, tag: str, timeout: int) -> str:

@@ -20,7 +20,7 @@ run-time statistics; rto5s with its defaults. The difference, from instruction t
 
 | Cause | Cost | Kind |
 |---|---|---|
-| **Lock-free notification from interrupts.** `notify_from_isr()` only sets atomics and a wake bit; PendSV readies the thread (`drain_wake_requests`). FreeRTOS inserts the task into the ready list inside the ISR under BASEPRI. | ~45 instructions on ISR -> thread | By design: rto5s lets interrupts of *any* priority notify, also the zero-latency ones above the kernel mask (FreeRTOS forbids API calls there). |
+| **Lock-free notification from interrupts.** `notify_from_isr()` only sets atomics and a wake bit; PendSV readies the thread (`drain_wake_requests`). FreeRTOS inserts the task into the ready list inside the ISR under BASEPRI. | ~45 instructions on ISR -> thread | By design for zero-latency interrupts (above the kernel mask; FreeRTOS forbids API calls there). Kernel-aware interrupts take the direct path `notify_from_isr<Level>` (below). |
 | **Run statistics** (`run_count`, `run_cycles` per switch: a DWT read, a 64-bit add) | ~15 instructions, ~25 cycles per switch | Optional: `Config::run_statistics = false`. |
 | **Preemption threshold** (ThreadX feature: the selection and the switch keep track of preempted threads) | ~10-15 instructions | By design. |
 | **Contracts on the target** (`quick_enforce`: stack limit in the switch, priority bounds, may_lock) | ~10-15 instructions, ~90 cycles on the Cortex-M7 | Project rule. Switched off only in the "lean" comparison build. |
@@ -33,7 +33,72 @@ lock (their priority is fixed); `reschedule()` decides without a full selection;
 peer rotates and pends directly; the selection is inlined into the switch.
 
 With FreeRTOS' feature set (no contracts, no run statistics: preset `perfcmp-h743-lean`) rto5s
-matches or beats FreeRTOS on every kbench path except the lock-free ISR path and yield.
+beats FreeRTOS on semaphores, queues and pools and is behind on notify, the interrupt path and
+yield. The current numbers and each gap: [RESULTS.md](../performance_comparisons/RESULTS.md).
+
+### Interrupts with the priority level known at compile time
+
+The run-time checks of the interrupt services cost: `may_lock()` reads the NVIC priority of the
+active interrupt, and the lock-free path defers the wake-up to PendSV. When the interrupt's NVIC
+level is a compile-time constant, both can go:
+
+```cpp
+constexpr unsigned level_timer = 6;                      // >= the kernel priority (5)
+cortex_m::nvic::ipr(tim2_irq) = Port::priority(level_timer);
+...
+void TIM2_IRQHandler() {
+    kernel.notify_from_isr<level_timer>(worker, 0, 1);  // under the lock, waiter readied at once
+    semaphore.give_from_isr<level_timer>();             // no NVIC read
+}
+```
+
+`notify_from_isr<Level>` chooses its path at compile time: a kernel-aware level takes
+`Kernel::IsrLock<Level>` and readies the waiter directly (no wake request, no drain in PendSV,
+no PendSV at all for a less urgent waiter); a zero-latency level takes the lock-free path. On the
+board, Thread-Metric's interrupt processing went from 45.0 M to 58.1 M (FreeRTOS 69.4 M), mostly
+from the dropped NVIC read in `give_from_isr`. The ISR -> thread time of kbench did not move
+(660 vs 648 cycles lock-free): the time to the thread is the context switch, and the drain the
+direct path saves is about what the lock in the ISR costs.
+
+### Yield through PendSV
+
+`yield()` used to take the kernel lock, rotate the ready list and pend PendSV, whose switch then
+took the lock again. Now `yield()` only sets a flag and pends PendSV; the switch rotates the
+yielding thread under the lock it holds anyway. Thread-Metric cooperative scheduling: 33.6 M ->
+39.5 M (FreeRTOS 65.7 M). The flag check costs every switch about 1 % (preemptive scheduling with
+and without it).
+
+### What can go wrong, and what the compiler checks
+
+| Risk | Consequence | Check |
+|---|---|---|
+| `notify_from_isr<Level>`/`give_from_isr<Level>`/`resume_from_isr<Level>` with a level that is not the interrupt's NVIC level: a zero-latency interrupt claims a kernel-aware level | the kernel lock (BASEPRI) does not mask that interrupt: it can preempt a thread inside the lock and corrupt the ready list - rare, timing-dependent, hard to find | partly: a zero-latency or out-of-range `Level` does not compile (`static_assert` in `IsrLock`), `give`/`resume` have no zero-latency form. That the constant is the real NVIC level the compiler cannot see: one `constexpr` per interrupt, used for its NVIC priority register and the template argument. The run-time variants (`notify_from_isr()` without a level) stay for code that cannot know its level |
+| A thread yields, and before PendSV runs a time slice or a wake-up changes the ready list | the wrong thread could be rotated | the switch rotates only a thread that is still ready, at the front of its level and has peers; host tests cover the rotation (`YieldRotatesOnlyWithinPriority`) |
+| `yield()` inside a critical section | PendSV runs after the lock is released; meanwhile the thread may block | then it is no longer ready and is not rotated; the stale flag is cleared at the next switch |
+
+### Is cooperative scheduling relevant?
+
+Little, for an RTOS. Threads of the same priority share the CPU by time slice or by `yield()`;
+the urgent work runs at its own priority and preempts. Thread-Metric's cooperative test measures
+`yield()` between five threads of the same priority - the cost of a context switch without a
+wake-up. That is useful for comparing the bare switch, not a pattern a control application relies
+on. The tests that matter for the FCU are preemptive scheduling, interrupt processing and
+synchronization: there rto5s with FreeRTOS' feature set is ahead (preemptive, synchronization)
+or within 4 % (interrupt processing).
+
+## OPC UA: the full namespace 0 without RAM
+
+open62541 creates the nodes of namespace 0 at start-up in its heap: with the full namespace
+(`UA_NAMESPACE_ZERO=FULL`) that is 2.4 MB of generated code, 1.66 MB of heap in 93 719
+allocations and 258 KB of stack - more than the STM32H743 has. Its smaller variants (MINIMAL,
+REDUCED) leave most of the specification's nodes out.
+
+rto5s keeps the whole namespace 0 as compact constexpr tables in flash (`ns0_full.hpp`, generated
+from `Opc.Ua.NodeSet2.xml`): 247 KB, no RAM, nothing done at start-up. The generic `Node` would
+not do (184 bytes; 1 MB for the nodes, 2.6 MB for the references), so namespace 0 has its own
+20-byte node and 6-byte reference, and the services see both through `NodeRef`. On the board a
+lookup takes 374 cycles, a Read of an attribute 1219, a Browse of the Server object 3032. Details:
+[opcua.md](opcua.md#namespace-0).
 
 ## TCP: comfort and performance interfaces
 

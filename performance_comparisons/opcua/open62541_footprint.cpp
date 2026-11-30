@@ -22,6 +22,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <span>
 
 #include <sys/time.h>
 
@@ -37,7 +38,19 @@ using rtos::port::cortex_m::CycleCounter;
 // ---------------------------------------------------------------------------
 
 namespace {
+#ifdef PERFCMP_O6_ARENA_ADDRESS
+// UA_NAMESPACE_ZERO=FULL fits neither the flash nor the RAM of the STM32H743: that image only
+// runs in Renode (o6_full_heap.resc: flash and memory behind the chip's), to count the heap.
+// Building its namespace 0 also needs more stack than the 128 KB DTCM holds (the generated
+// node functions overflowed it): it runs on a stack at the end of the added memory.
+constexpr std::size_t big_stack_bytes = 2 * 1024 * 1024;
+std::span<std::byte> arena{reinterpret_cast<std::byte*>(PERFCMP_O6_ARENA_ADDRESS),
+                           PERFCMP_O6_ARENA_KB * 1024 - big_stack_bytes};
+std::byte* const big_stack = reinterpret_cast<std::byte*>(PERFCMP_O6_ARENA_ADDRESS) + PERFCMP_O6_ARENA_KB * 1024 -
+                             big_stack_bytes;
+#else
 alignas(8) std::array<std::byte, 384 * 1024> arena;
+#endif
 std::size_t arena_used = 0;
 std::size_t heap_now = 0;
 std::size_t heap_peak = 0;
@@ -705,9 +718,35 @@ void client_session() {
 
 }  // namespace
 
+void run();
+
+#ifdef PERFCMP_O6_ARENA_ADDRESS
+// run() on big_stack (painted, to report how much of it was used)
+[[gnu::noinline]] void run_on_big_stack() {
+    std::memset(big_stack, 0xA5, big_stack_bytes);
+    void* const top = big_stack + big_stack_bytes;
+    asm volatile(
+        "mov r4, sp\n"
+        "mov sp, %0\n"
+        "blx %1\n"
+        "mov sp, r4\n"
+        :
+        : "r"(top), "r"(&run)
+        : "r0", "r1", "r2", "r3", "r4", "r12", "lr", "memory", "cc");
+}
+#endif
+
 int main() {
     board::init();
     CycleCounter::enable();
+#ifdef PERFCMP_O6_ARENA_ADDRESS
+    run_on_big_stack();
+#else
+    run();
+#endif
+}
+
+void run() {
     board::print("\nopen62541 footprint\n");
     board::print("O6 version: " UA_OPEN62541_VERSION "\n");
 
@@ -739,7 +778,17 @@ int main() {
     board::print(" B\n");
     board::print("O6 arena (sbrk) used: ");
     board::print_dec(static_cast<std::uint32_t>(arena_used));
-    board::print(" B\nO6 RESULT: PASS\n");
+    board::print(" B\n");
+#ifdef PERFCMP_O6_ARENA_ADDRESS
+    std::size_t untouched = 0;
+    while (untouched < big_stack_bytes && big_stack[untouched] == std::byte{0xA5}) {
+        ++untouched;
+    }
+    board::print("O6 stack used: ");
+    board::print_dec(static_cast<std::uint32_t>(big_stack_bytes - untouched));
+    board::print(" B\n");
+#endif
+    board::print("O6 RESULT: PASS\n");
     board::flush();
     for (;;) {
         (void)UA_Server_run_iterate(server, false);

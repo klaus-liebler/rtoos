@@ -92,7 +92,7 @@ foreach(test ${TM_TESTS})
 endforeach()
 
 # ---- OPC UA: open62541 (amalgamation from fetch_sources.py) with the FCU address space ------
-foreach(ns MINIMAL REDUCED)
+foreach(ns MINIMAL REDUCED FULL)
     set(o6 ${RTOS_PERFCMP_SRC}/o6gen_${ns})
     if(NOT EXISTS ${o6}/open62541.c)
         message(FATAL_ERROR "RTOS_PERFCMP: ${o6}/open62541.c missing (performance_comparisons/fetch_sources.py)")
@@ -108,7 +108,19 @@ foreach(ns MINIMAL REDUCED)
                       LIBRARIES perfcmp_o6lib_${ns} rtos_board_fcu)
     target_link_options(perfcmp_open62541_${ns} PRIVATE
         -Wl,--wrap=malloc,--wrap=free,--wrap=calloc,--wrap=realloc,--wrap=_sbrk)
+    if(ns STREQUAL FULL)
+        # 2.4 MB of code: beyond the chip's 2 MB flash. --noinhibit-exec writes the image anyway
+        # (the region overflow stays a reported error); it runs in Renode with flash and a heap
+        # arena added behind the chip's (opcua/o6_full_heap.resc), only to count the heap
+        target_compile_definitions(perfcmp_open62541_${ns} PRIVATE
+            PERFCMP_O6_ARENA_ADDRESS=0x60000000 PERFCMP_O6_ARENA_KB=16384)
+        target_link_options(perfcmp_open62541_${ns} PRIVATE -Wl,--noinhibit-exec)
+    endif()
 endforeach()
+
+
+# ---- OPC UA: the full namespace 0 in the rto5s address space (rtos/opcua/ns0_full.hpp) --------
+rtos_add_firmware(perfcmp_ns0_full SOURCES opcua/ns0_full_footprint.cpp LIBRARIES rtos_opcua rtos_board_fcu)
 
 
 # ---- IP stack footprint: rto5s against lwIP (NO_SYS, raw API), the same feature set ----------

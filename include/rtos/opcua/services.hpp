@@ -59,8 +59,8 @@ public:
     struct Continuation {
         bool used = false;
         UInt32 id = 0;
-        const Node *node = nullptr;     // the browsed node (address space: static lifetime)
-        const Node *refType = nullptr;  // nullptr: every reference type
+        NodeRef node;     // the browsed node (address space: static lifetime)
+        NodeRef refType;  // none: every reference type
         bool includeSubtypes = false;
         Int32 direction = 0;
         UInt32 nodeClassMask = 0;

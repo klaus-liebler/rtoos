@@ -10,6 +10,16 @@
 //   constexpr opcua::AddressSpace space(kNodes, kReferences);
 //
 // Application objects are organized under Objects (ns0::ObjectsFolder).
+//
+// The full namespace 0 of the specification (5477 nodes, ns0_full.hpp) instead, as compact tables
+// in flash: the live Server variables first, then the application's nodes; the references
+// between namespace-0 nodes come from the tables (both directions), so kBaseReferences stays out:
+//
+//   constexpr auto kNodes = opcua::JoinNodes(opcua::kNs0LiveNodes, myNodes);
+//   static_assert(opcua::AllReferencesResolve(kNodes, myReferences, &opcua::kNs0Full));
+//   static_assert(opcua::NodesReplaceNs0Consistently(kNodes, &opcua::kNs0Full));
+//   static_assert(opcua::NoReferenceRepeatsNs0(myReferences, &opcua::kNs0Full));
+//   constexpr opcua::AddressSpace space(kNodes, myReferences, &opcua::kNs0Full);
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -44,7 +54,41 @@ namespace detail {
 inline Variant ReadCurrentTime(void *) { return Variant::Of(DateTimeValue{Now()}); }
 } // namespace detail
 
-inline constexpr std::array kBaseNodes = {
+// The namespace-0 variables whose values the server supplies (Server object). Also the Node
+// entries an address space with the compact namespace 0 (ns0_full.hpp) puts first: they replace
+// the compact nodes of these ids, which carry no values.
+inline constexpr std::array kNs0LiveNodes = {
+    Node{.nodeId = NodeId(0, ns0::Server_ServerStatus), .nodeClass = NodeClass::Variable,
+         .browseName = QualifiedName(0, "ServerStatus"), .displayName = LocalizedText("en-US", "ServerStatus"),
+         .dataType = NodeId(0, ns0::ServerStatusDataType), .accessLevel = ns0::ACCESS_LEVEL_CURRENT_READ},
+    Node{.nodeId = NodeId(0, ns0::Server_ServerStatus_State), .nodeClass = NodeClass::Variable,
+         .browseName = QualifiedName(0, "State"), .displayName = LocalizedText("en-US", "State"),
+         .dataType = NodeId(0, ns0::DataType_ServerState), .accessLevel = ns0::ACCESS_LEVEL_CURRENT_READ,
+         .staticValue = Variant::Of(static_cast<Int32>(ns0::ServerState_Running))},
+    Node{.nodeId = NodeId(0, ns0::Server_ServerStatus_SecondsTillShutdown), .nodeClass = NodeClass::Variable,
+         .browseName = QualifiedName(0, "SecondsTillShutdown"), .displayName = LocalizedText("en-US", "SecondsTillShutdown"),
+         .dataType = NodeId(0, ns0::DataType_UInt32), .accessLevel = ns0::ACCESS_LEVEL_CURRENT_READ,
+         .staticValue = Variant::Of(static_cast<UInt32>(0))},
+    Node{.nodeId = NodeId(0, ns0::Server_ServerStatus_ShutdownReason), .nodeClass = NodeClass::Variable,
+         .browseName = QualifiedName(0, "ShutdownReason"), .displayName = LocalizedText("en-US", "ShutdownReason"),
+         .dataType = NodeId(0, ns0::DataType_LocalizedText), .accessLevel = ns0::ACCESS_LEVEL_CURRENT_READ,
+         .staticValue = Variant::Of(LocalizedText("en-US", ""))},
+    Node{.nodeId = NodeId(0, ns0::Server_NamespaceArray), .nodeClass = NodeClass::Variable,
+         .browseName = QualifiedName(0, "NamespaceArray"), .displayName = LocalizedText("en-US", "NamespaceArray"),
+         .dataType = NodeId(0, ns0::DataType_String), .accessLevel = ns0::ACCESS_LEVEL_CURRENT_READ,
+         .readCallback = &ReadNamespaceArray, .valueRank = 1},
+    Node{.nodeId = NodeId(0, ns0::Server_ServerArray), .nodeClass = NodeClass::Variable,
+         .browseName = QualifiedName(0, "ServerArray"), .displayName = LocalizedText("en-US", "ServerArray"),
+         .dataType = NodeId(0, ns0::DataType_String), .accessLevel = ns0::ACCESS_LEVEL_CURRENT_READ,
+         .readCallback = &ReadServerArray, .valueRank = 1},
+    Node{.nodeId = NodeId(0, ns0::Server_ServerStatus_CurrentTime), .nodeClass = NodeClass::Variable,
+         .browseName = QualifiedName(0, "CurrentTime"), .displayName = LocalizedText("en-US", "CurrentTime"),
+         .dataType = NodeId(0, ns0::DataType_UtcTime), .accessLevel = ns0::ACCESS_LEVEL_CURRENT_READ,
+         .readCallback = &detail::ReadCurrentTime},
+};
+
+// The rest of the namespace-0 skeleton (structure and types).
+inline constexpr std::array kBaseStructureNodes = {
     Node{.nodeId = NodeId(0, ns0::RootFolder), .nodeClass = NodeClass::Object,
          .browseName = QualifiedName(0, "Root"), .displayName = LocalizedText("en-US", "Root")},
     Node{.nodeId = NodeId(0, ns0::ObjectsFolder), .nodeClass = NodeClass::Object,
@@ -84,27 +128,19 @@ inline constexpr std::array kBaseNodes = {
          .browseName = QualifiedName(0, "String"), .displayName = LocalizedText("en-US", "String")},
     Node{.nodeId = NodeId(0, ns0::DataType_LocalizedText), .nodeClass = NodeClass::DataType,
          .browseName = QualifiedName(0, "LocalizedText"), .displayName = LocalizedText("en-US", "LocalizedText")},
+    // the DataTypes of ServerStatus.CurrentTime and .State in the specification (ns0_full.hpp)
+    Node{.nodeId = NodeId(0, ns0::DataType_UtcTime), .nodeClass = NodeClass::DataType,
+         .browseName = QualifiedName(0, "UtcTime"), .displayName = LocalizedText("en-US", "UtcTime")},
+    Node{.nodeId = NodeId(0, ns0::DataType_Enumeration), .nodeClass = NodeClass::DataType,
+         .browseName = QualifiedName(0, "Enumeration"), .displayName = LocalizedText("en-US", "Enumeration"),
+         .isAbstract = true},
+    Node{.nodeId = NodeId(0, ns0::DataType_ServerState), .nodeClass = NodeClass::DataType,
+         .browseName = QualifiedName(0, "ServerState"), .displayName = LocalizedText("en-US", "ServerState")},
     Node{.nodeId = NodeId(0, ns0::DataType_BaseDataType), .nodeClass = NodeClass::DataType,
          .browseName = QualifiedName(0, "BaseDataType"), .displayName = LocalizedText("en-US", "BaseDataType"),
          .isAbstract = true},
     Node{.nodeId = NodeId(0, ns0::Server), .nodeClass = NodeClass::Object,
          .browseName = QualifiedName(0, "Server"), .displayName = LocalizedText("en-US", "Server")},
-    Node{.nodeId = NodeId(0, ns0::Server_ServerStatus), .nodeClass = NodeClass::Variable,
-         .browseName = QualifiedName(0, "ServerStatus"), .displayName = LocalizedText("en-US", "ServerStatus"),
-         .dataType = NodeId(0, ns0::ServerStatusDataType), .accessLevel = ns0::ACCESS_LEVEL_CURRENT_READ},
-    Node{.nodeId = NodeId(0, ns0::Server_ServerStatus_State), .nodeClass = NodeClass::Variable,
-         .browseName = QualifiedName(0, "State"), .displayName = LocalizedText("en-US", "State"),
-         .dataType = NodeId(0, ns0::DataType_Int32), .accessLevel = ns0::ACCESS_LEVEL_CURRENT_READ,
-         .staticValue = Variant::Of(static_cast<Int32>(ns0::ServerState_Running))},
-    Node{.nodeId = NodeId(0, ns0::Server_ServerStatus_SecondsTillShutdown), .nodeClass = NodeClass::Variable,
-         .browseName = QualifiedName(0, "SecondsTillShutdown"), .displayName = LocalizedText("en-US", "SecondsTillShutdown"),
-         .dataType = NodeId(0, ns0::DataType_UInt32), .accessLevel = ns0::ACCESS_LEVEL_CURRENT_READ,
-         .staticValue = Variant::Of(static_cast<UInt32>(0))},
-    Node{.nodeId = NodeId(0, ns0::Server_ServerStatus_ShutdownReason), .nodeClass = NodeClass::Variable,
-         .browseName = QualifiedName(0, "ShutdownReason"), .displayName = LocalizedText("en-US", "ShutdownReason"),
-         .dataType = NodeId(0, ns0::DataType_LocalizedText), .accessLevel = ns0::ACCESS_LEVEL_CURRENT_READ,
-         .staticValue = Variant::Of(LocalizedText("en-US", ""))},
-
     Node{.nodeId = NodeId(0, ns0::References), .nodeClass = NodeClass::ReferenceType,
          .browseName = QualifiedName(0, "References"), .displayName = LocalizedText("en-US", "References"), .isAbstract = true, .symmetric = true},
     Node{.nodeId = NodeId(0, ns0::HierarchicalReferences), .nodeClass = NodeClass::ReferenceType,
@@ -170,19 +206,9 @@ inline constexpr std::array kBaseNodes = {
          .browseName = QualifiedName(0, "StatusCode"), .displayName = LocalizedText("en-US", "StatusCode")},
     Node{.nodeId = NodeId(0, ns0::DataType_QualifiedName), .nodeClass = NodeClass::DataType,
          .browseName = QualifiedName(0, "QualifiedName"), .displayName = LocalizedText("en-US", "QualifiedName")},
-    Node{.nodeId = NodeId(0, ns0::Server_NamespaceArray), .nodeClass = NodeClass::Variable,
-         .browseName = QualifiedName(0, "NamespaceArray"), .displayName = LocalizedText("en-US", "NamespaceArray"),
-         .dataType = NodeId(0, ns0::DataType_String), .accessLevel = ns0::ACCESS_LEVEL_CURRENT_READ,
-         .readCallback = &ReadNamespaceArray, .valueRank = 1},
-    Node{.nodeId = NodeId(0, ns0::Server_ServerArray), .nodeClass = NodeClass::Variable,
-         .browseName = QualifiedName(0, "ServerArray"), .displayName = LocalizedText("en-US", "ServerArray"),
-         .dataType = NodeId(0, ns0::DataType_String), .accessLevel = ns0::ACCESS_LEVEL_CURRENT_READ,
-         .readCallback = &ReadServerArray, .valueRank = 1},
-    Node{.nodeId = NodeId(0, ns0::Server_ServerStatus_CurrentTime), .nodeClass = NodeClass::Variable,
-         .browseName = QualifiedName(0, "CurrentTime"), .displayName = LocalizedText("en-US", "CurrentTime"),
-         .dataType = NodeId(0, ns0::DataType_DateTime), .accessLevel = ns0::ACCESS_LEVEL_CURRENT_READ,
-         .readCallback = &detail::ReadCurrentTime},
 };
+
+inline constexpr auto kBaseNodes = JoinNodes(kBaseStructureNodes, kNs0LiveNodes);
 
 inline constexpr std::array kBaseReferences = {
     ReferenceEntry{NodeId(0, ns0::RootFolder), NodeId(0, ns0::Organizes), true, NodeId(0, ns0::ObjectsFolder)},
@@ -300,6 +326,12 @@ inline constexpr std::array kBaseReferences = {
     ReferenceEntry{NodeId(0, ns0::DataType_String), NodeId(0, ns0::HasSubtype), false, NodeId(0, ns0::DataType_BaseDataType)},
     ReferenceEntry{NodeId(0, ns0::DataType_BaseDataType), NodeId(0, ns0::HasSubtype), true, NodeId(0, ns0::DataType_LocalizedText)},
     ReferenceEntry{NodeId(0, ns0::DataType_LocalizedText), NodeId(0, ns0::HasSubtype), false, NodeId(0, ns0::DataType_BaseDataType)},
+    ReferenceEntry{NodeId(0, ns0::DataType_DateTime), NodeId(0, ns0::HasSubtype), true, NodeId(0, ns0::DataType_UtcTime)},
+    ReferenceEntry{NodeId(0, ns0::DataType_UtcTime), NodeId(0, ns0::HasSubtype), false, NodeId(0, ns0::DataType_DateTime)},
+    ReferenceEntry{NodeId(0, ns0::DataType_BaseDataType), NodeId(0, ns0::HasSubtype), true, NodeId(0, ns0::DataType_Enumeration)},
+    ReferenceEntry{NodeId(0, ns0::DataType_Enumeration), NodeId(0, ns0::HasSubtype), false, NodeId(0, ns0::DataType_BaseDataType)},
+    ReferenceEntry{NodeId(0, ns0::DataType_Enumeration), NodeId(0, ns0::HasSubtype), true, NodeId(0, ns0::DataType_ServerState)},
+    ReferenceEntry{NodeId(0, ns0::DataType_ServerState), NodeId(0, ns0::HasSubtype), false, NodeId(0, ns0::DataType_Enumeration)},
     ReferenceEntry{NodeId(0, ns0::DataType_Structure), NodeId(0, ns0::HasSubtype), true, NodeId(0, ns0::ServerStatusDataType)},
     ReferenceEntry{NodeId(0, ns0::ServerStatusDataType), NodeId(0, ns0::HasSubtype), false, NodeId(0, ns0::DataType_Structure)},
     ReferenceEntry{NodeId(0, ns0::Server), NodeId(0, ns0::HasProperty), true, NodeId(0, ns0::Server_NamespaceArray)},

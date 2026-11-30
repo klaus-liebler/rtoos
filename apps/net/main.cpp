@@ -73,6 +73,7 @@
 #include "rtos/net/tls_memory.hpp"
 #include "rtos/opcua/clock.hpp"
 #include "rtos/opcua/ns0_base.hpp"
+#include "rtos/opcua/ns0_full.hpp"
 #include "rtos/opcua/registers.hpp"
 #include "board/chip.hpp"
 #include "rtos/rtos.hpp"
@@ -329,12 +330,15 @@ constexpr auto ua_app_references = [] {
     }
     return r;
 }();
-constexpr auto ua_nodes = ua::JoinNodes(ua::kBaseNodes, ua_app_nodes);
-constexpr auto ua_references = ua::JoinReferences(ua::kBaseReferences, ua_app_references);
+// The full namespace 0 of the specification in flash (ns0_full.hpp: 5477 nodes, compact tables,
+// no RAM); the live Server variables and the FCU's own nodes come first.
+constexpr auto ua_nodes = ua::JoinNodes(ua::kNs0LiveNodes, ua_app_nodes);
 static_assert(ua::AllTypedNodesHaveDataType(ua_nodes));
-static_assert(ua::AllDataTypesResolve(ua_nodes));
-static_assert(ua::AllReferencesResolve(ua_nodes, ua_references));
-constexpr ua::AddressSpace ua_space(ua_nodes, ua_references);
+static_assert(ua::AllDataTypesResolve(ua_nodes, &ua::kNs0Full));
+static_assert(ua::AllReferencesResolve(ua_nodes, ua_app_references, &ua::kNs0Full));
+static_assert(ua::NodesReplaceNs0Consistently(ua_nodes, &ua::kNs0Full));
+static_assert(ua::NoReferenceRepeatsNs0(ua_app_references, &ua::kNs0Full));
+constexpr ua::AddressSpace ua_space(ua_nodes, ua_app_references, &ua::kNs0Full);
 
 // The OpenSecureChannel's RSA-2048 work runs in background steps (opcua_server.hpp). Its
 // wolfCrypt allocations (RNG, CA, client certificate checks) share the TLS pool.

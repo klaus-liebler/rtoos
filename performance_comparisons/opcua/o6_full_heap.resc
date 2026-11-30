@@ -1,0 +1,20 @@
+:name: open62541 with the full namespace 0 (heap count only)
+:description: The FCU revision 3 (STM32H743) plus 6 MB flash behind the chip's 2 MB and a 16 MB heap arena at 0x60000000 (FMC bank 1, normal memory in the default map): perfcmp_open62541_FULL fits neither the chip's flash nor its RAM. Only for counting open62541's heap; no timing from here.
+
+$name?="o6_full"
+
+using sysbus
+mach create $name
+include $ORIGIN/../../emulation/renode/STM32H7_FLASH.cs
+include $ORIGIN/../../emulation/renode/STM32H5_SDMMC.cs
+include $ORIGIN/../../emulation/renode/STM32_OTG_FS.cs
+machine LoadPlatformDescription $ORIGIN/../../emulation/renode/fcu_rev3.repl
+machine LoadPlatformDescriptionFromString "flashBeyond: Memory.MappedMemory @ sysbus 0x08200000 { size: 0x600000 }"
+machine LoadPlatformDescriptionFromString "arena: Memory.MappedMemory @ sysbus 0x60000000 { size: 0x1000000 }"
+
+macro reset
+"""
+    sysbus LoadELF $bin
+    cpu VectorTableOffset 0x08000000
+"""
+runMacro $reset

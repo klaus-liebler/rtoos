@@ -23,6 +23,10 @@ REPOS = [
      "54c60e7cbab79a50c293a26e74f7c4f1bb3bbc51", None),
     # the commit tests/open62541/catalog.md was generated from
     ("open62541", "https://github.com/open62541/open62541.git", "9e923917732b3380caa9428b3eb9b9e066bb6f75", None),
+    # open62541's submodule deps/ua-nodeset: Opc.Ua.NodeSet2.xml for UA_NAMESPACE_ZERO=FULL and
+    # tools/gen_ns0_compact.py (rtos/opcua/ns0_full.hpp was generated from this commit)
+    ("open62541/deps/ua-nodeset", "https://github.com/OPCFoundation/UA-Nodeset.git",
+     "eeb15c51735012383d926a23ff4f62955eb11c64", ["Schema"]),
     ("lwip", "https://github.com/lwip-tcpip/lwip.git", "a33328d0ee94ad4d4656dcf80cc60b83cba941e2", None),
     ("tinyusb", "https://github.com/hathach/tinyusb.git", "befe85e0e07afc0c87ca78598821c461d4229bc5", None),
     # TinyUSB's dependencies for the STM32H5 (tools/get_deps.py pins the same commits)
@@ -69,7 +73,7 @@ def fetch(dest: Path) -> None:
 def amalgamate(dest: Path) -> None:
     env = dict(os.environ)
     env["PATH"] = "C:/opt/msys64/ucrt64/bin" + os.pathsep + env["PATH"]
-    for ns in ("MINIMAL", "REDUCED"):
+    for ns in ("MINIMAL", "REDUCED", "FULL"):
         out = dest / f"o6gen_{ns}"
         run(["cmake", "-S", str(dest / "open62541"), "-B", str(out), "-G", "Ninja", "-DCMAKE_C_COMPILER=gcc",
              f"-DUA_NAMESPACE_ZERO={ns}", f"-DPython3_EXECUTABLE={sys.executable}", *OPEN62541_OPTIONS], env=env)

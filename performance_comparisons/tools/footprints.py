@@ -50,7 +50,10 @@ def main() -> int:
     lib = total(fcu_net, r"librtos_opcua")
     app = total(fcu_net, r"fcu_net.dir/main.cpp", r"5opcua|OpcUa|ua_app|ua_ref|ua_space|ua_nodes")
     rows.append(("OPC UA server (static RAM: 2 clients)", "rto5s", lib[0] + app[0], lib[1] + app[1]))
-    for ns in ("MINIMAL", "REDUCED"):
+    tables = total(fcu_net, r"fcu_net.dir/main.cpp", r"ns0_full_detail")
+    rows.append(("  of it the full namespace 0 (compact tables)", "rto5s", tables[0], tables[1]))
+    for ns in ("MINIMAL", "REDUCED", "FULL"):
+        # FULL: the image overflows the flash (linked with --noinhibit-exec), its size still counts
         f, _ = total(pc / f"perfcmp_open62541_{ns}.map", r"libperfcmp_o6lib")
         rows.append((f"OPC UA server (namespace 0 {ns}, no encryption)", "open62541", f, None))
 

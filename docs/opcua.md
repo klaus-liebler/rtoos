@@ -22,15 +22,17 @@ Not implemented: TransferSubscriptions, events, methods (Call), history, user to
 ```cpp
 namespace ua = rtos::opcua;
 
-// address space: base nodes (Server object, types) + your nodes, checked at compile time
+// address space: the full namespace 0 in flash (ns0_full.hpp) + the live Server variables
+// + your nodes, checked at compile time
 constexpr std::array app_nodes = { /* ua::Node{...} */ };
 constexpr std::array app_references = { /* ua::ReferenceEntry{...} */ };
-constexpr auto nodes = ua::JoinNodes(ua::kBaseNodes, app_nodes);
-constexpr auto references = ua::JoinReferences(ua::kBaseReferences, app_references);
+constexpr auto nodes = ua::JoinNodes(ua::kNs0LiveNodes, app_nodes);
 static_assert(ua::AllTypedNodesHaveDataType(nodes));
-static_assert(ua::AllDataTypesResolve(nodes));
-static_assert(ua::AllReferencesResolve(nodes, references));
-constexpr ua::AddressSpace space(nodes, references);
+static_assert(ua::AllDataTypesResolve(nodes, &ua::kNs0Full));
+static_assert(ua::AllReferencesResolve(nodes, app_references, &ua::kNs0Full));
+static_assert(ua::NodesReplaceNs0Consistently(nodes, &ua::kNs0Full));
+static_assert(ua::NoReferenceRepeatsNs0(app_references, &ua::kNs0Full));
+constexpr ua::AddressSpace space(nodes, app_references, &ua::kNs0Full);
 
 rtos::net::OpcUaServer<Stack, 2> opcua{stack, space, "opc.tcp://my-device.local:4840"};
 
@@ -64,6 +66,27 @@ ua::Node{.nodeId = ua::NodeId(1, 5000), .nodeClass = ua::NodeClass::Variable,
 ```
 
 `ReadUInt32`/`ReadInt32` combine two registers (high word first) in one block access; `ReadHexString` shows a value of `Register::words` registers (a struct, a chip UID) as one hex string. [apps/net/main.cpp](../apps/net/main.cpp) builds a complete `Objects/FCU` folder this way. Callbacks run in the network thread and must be short.
+
+### Namespace 0
+
+Two ways to provide namespace 0, the nodes of the specification itself:
+
+| | Full namespace 0 (`ns0_full.hpp`, the default of the FCU application) | Base skeleton (`ns0_base.hpp`) |
+|---|---|---|
+| Content | all 5477 nodes and 13129 references of `Opc.Ua.NodeSet2.xml` (UA 1.05.07): every type, every Server property, as a client expects them | 55 nodes: Root, Objects, Types, Server/ServerStatus, the reference, object, variable and data types the server's own nodes use |
+| Flash | 247 KB of tables (nodes 110 KB, references 79 KB, inverse index 26 KB, names 33 KB) | 24 KB (generic `Node` entries) |
+| RAM | 0 | 0 |
+| Usage | `JoinNodes(kNs0LiveNodes, app)`, `AddressSpace(nodes, refs, &kNs0Full)` | `JoinNodes(kBaseNodes, app)`, `JoinReferences(kBaseReferences, app_refs)` |
+
+The full namespace does not fit the generic `ua::Node` (184 bytes on the Cortex-M, 5477 of them: 1 MB) and `ua::ReferenceEntry` (100 bytes, listed in both directions: 2.6 MB). [ns0_compact.hpp](../include/rtos/opcua/ns0_compact.hpp) stores what namespace 0 needs and nothing else: a node is 20 bytes (16-bit NodeId, class, flags, AccessLevel, ValueRank, DataType, and BrowseName/DisplayName/InverseName as offset and length into one string pool), a reference 6 bytes and is stored once. Browse in the forward direction finds it in the table sorted by source, the inverse direction through an index sorted by target (2 bytes per reference). Lookups are binary searches.
+
+[tools/gen_ns0_compact.py](../tools/gen_ns0_compact.py) generates the tables from the NodeSet of the OPC Foundation and checks that every reference and DataType ends at a node of the set; the header carries a `static_assert` for the ordering the binary searches depend on. To update to a newer specification: fetch the new `Opc.Ua.NodeSet2.xml` (UA-Nodeset, `performance_comparisons/fetch_sources.py` pins the commit) and run `python tools/gen_ns0_compact.py <NodeSet2.xml> include/rtos/opcua/ns0_full.hpp`.
+
+**Live values.** The tables carry no values. The Server variables whose values the server supplies (NamespaceArray, ServerArray, ServerStatus and its State, CurrentTime, ...) are `ua::Node` entries in `kNs0LiveNodes`; an AddressSpace looks at its Node entries first, so they replace the compact nodes of the same ids. Every other variable of the tables reads as Good without a value; nodes of the tables are not writable.
+
+**Compile-time checks.** `NodesReplaceNs0Consistently` rejects a Node entry that replaces a compact node with a different NodeClass, BrowseName or DataType (a client would see a different node when it reads than when it browses); `NoReferenceRepeatsNs0` rejects references the tables already hold (joining `kBaseReferences` by mistake would list every reference twice); `AllReferencesResolve`/`AllDataTypesResolve` take the tables into account. The tests also check the base skeleton against the specification: `NodesReplaceNs0Consistently(kBaseNodes, &kNs0Full)`.
+
+**Cost on the NUCLEO-H743ZI** (400 MHz, caches on, [performance_comparisons](../performance_comparisons/RESULTS.md)): finding a node takes 374 cycles on average (0.9 us, worst 647), reading its BrowseName through the Read service path 1219 cycles, browsing the 26 forward references of the Server object 3032 cycles. open62541 builds the same namespace in its heap at start-up: 2.4 MB of code (more than the chip's flash), 1.66 MB of heap and 258 KB of stack while it builds the nodes.
 
 ### Clock
 

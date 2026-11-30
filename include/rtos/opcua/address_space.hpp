@@ -15,6 +15,7 @@
 #include <span>
 
 #include "rtos/opcua/node_ids.hpp"
+#include "rtos/opcua/ns0_compact.hpp"
 #include "rtos/opcua/types.hpp"
 #include "rtos/opcua/variant.hpp"
 
@@ -85,31 +86,110 @@ struct ReferenceEntry {
     NodeId targetId;
 };
 
+/// A node of an AddressSpace: a Node entry, or a node of the compact namespace 0
+/// (ns0_compact.hpp). A small value (two pointers) that stays valid as long as the tables do -
+/// static lifetime - so it can be kept across requests (Browse continuation points, monitored
+/// items). The attributes services encode often (BrowseName, NodeClass ...) have accessors;
+/// Get() assembles the whole attribute record.
+class NodeRef {
+public:
+    constexpr NodeRef() = default;
+    constexpr NodeRef(const Node *node) : full_(node) {}
+    constexpr NodeRef(const CompactNs0 *ns0, const CompactNode *node) : ns0_(ns0), compact_(node) {}
+
+    constexpr explicit operator bool() const { return full_ != nullptr || compact_ != nullptr; }
+    friend constexpr bool operator==(const NodeRef &a, const NodeRef &b) {
+        return a.full_ == b.full_ && a.compact_ == b.compact_;
+    }
+
+    constexpr NodeId nodeId() const { return full_ ? full_->nodeId : NodeId(0, compact_->id); }
+    constexpr NodeClass nodeClass() const {
+        return full_ ? full_->nodeClass : static_cast<NodeClass>(compact_->nodeClass);
+    }
+    constexpr QualifiedName browseName() const {
+        return full_ ? full_->browseName : QualifiedName(0, ns0_->Text(compact_->browseName));
+    }
+    constexpr LocalizedText displayName() const {
+        return full_ ? full_->displayName : LocalizedText({}, ns0_->Text(compact_->displayName));
+    }
+    constexpr NodeId dataType() const { return full_ ? full_->dataType : NodeId(0, compact_->dataType); }
+
+    /// Every attribute (a copy for a compact node: no value, read as Good without one).
+    constexpr Node Get() const {
+        if(full_) return *full_;
+        const CompactNode &c = *compact_;
+        Node n{.nodeId = NodeId(0, c.id), .nodeClass = static_cast<NodeClass>(c.nodeClass),
+               .browseName = browseName(), .displayName = displayName()};
+        if(HasDataType(n.nodeClass)) {
+            n.dataType = NodeId(0, c.dataType);
+            n.valueRank = c.valueRank;
+        }
+        n.accessLevel = c.accessLevel;
+        n.isAbstract = (c.flags & CompactNode::kAbstract) != 0;
+        n.symmetric = (c.flags & CompactNode::kSymmetric) != 0;
+        n.inverseName = LocalizedText({}, ns0_->Text(c.inverseName));
+        return n;
+    }
+
+    /// The Node entry, or nullptr for a compact node.
+    constexpr const Node *full() const { return full_; }
+
+private:
+    static constexpr bool HasDataType(NodeClass nc) {
+        return nc == NodeClass::Variable || nc == NodeClass::VariableType;
+    }
+
+    const Node *full_ = nullptr;
+    const CompactNs0 *ns0_ = nullptr;
+    const CompactNode *compact_ = nullptr;
+};
+
 class AddressSpace {
 public:
-    constexpr AddressSpace(std::span<const Node> nodes, std::span<const ReferenceEntry> references)
-        : nodes_(nodes), references_(references) {}
+    /// `ns0`: namespace 0 in compact tables (ns0_full.hpp), or none - then the Node entries
+    /// carry namespace 0 too (ns0_base.hpp: kBaseNodes). Node entries come first: one with a
+    /// namespace-0 NodeId replaces the compact node of that id (a live value).
+    constexpr AddressSpace(std::span<const Node> nodes, std::span<const ReferenceEntry> references,
+                           const CompactNs0 *ns0 = nullptr)
+        : nodes_(nodes), references_(references), ns0_(ns0) {}
 
-    constexpr const Node *FindNode(const NodeId &id) const {
+    constexpr NodeRef FindNode(const NodeId &id) const {
         for(const Node &n : nodes_) {
-            if(n.nodeId == id) return &n;
+            if(n.nodeId == id) return NodeRef(&n);
         }
-        return nullptr;
+        if(ns0_ != nullptr) {
+            if(const CompactNode *c = ns0_->Find(id)) return NodeRef(ns0_, c);
+        }
+        return {};
     }
 
     // Invokes fn(const ReferenceEntry&) for every reference where sourceId matches "nodeId" in
     // the requested direction (isForward == wantForward) -- the core of the Browse service.
+    // The entry passed for a reference of the compact namespace 0 is a temporary.
     template <typename F>
     constexpr void ForEachReference(const NodeId &nodeId, bool wantForward, F &&fn) const {
         for(const ReferenceEntry &ref : references_) {
             if(ref.sourceId == nodeId && ref.isForward == wantForward)
                 fn(ref);
         }
+        if(ns0_ != nullptr && nodeId.namespaceIndex == 0 && nodeId.type == NodeIdType::Numeric &&
+           nodeId.numeric <= 0xFFFF) {
+            ns0_->ForEachReference(static_cast<std::uint16_t>(nodeId.numeric), wantForward,
+                                   [&](const CompactReference &r) {
+                                       const ReferenceEntry e{NodeId(0, wantForward ? r.source : r.target),
+                                                              NodeId(0, r.type), wantForward,
+                                                              NodeId(0, wantForward ? r.target : r.source)};
+                                       fn(e);
+                                   });
+        }
     }
+
+    constexpr const CompactNs0 *Ns0() const { return ns0_; }
 
 private:
     std::span<const Node> nodes_;
     std::span<const ReferenceEntry> references_;
+    const CompactNs0 *ns0_ = nullptr;
 };
 
 // --- Compile-time table validation -----------------------------------------------------------
@@ -173,11 +253,11 @@ constexpr bool AllTypedNodesHaveDataType(std::span<const Node> nodes) {
 // of (the moment it inspects that node, not just during startup discovery -- see the file header
 // comment) -- being non-null (AllTypedNodesHaveDataType above) isn't enough, it must actually
 // resolve to a registered Node, exactly like a reference's target/type does below.
-constexpr bool AllDataTypesResolve(std::span<const Node> nodes) {
+constexpr bool AllDataTypesResolve(std::span<const Node> nodes, const CompactNs0 *ns0 = nullptr) {
     auto exists = [&](const NodeId &id) {
         for(const Node &n : nodes)
             if(n.nodeId == id) return true;
-        return false;
+        return ns0 != nullptr && ns0->Find(id) != nullptr;
     };
     for(const Node &n : nodes) {
         if(HasDataTypeAttribute(n.nodeClass) && !exists(n.dataType))
@@ -204,15 +284,54 @@ constexpr bool AllReferenceTypesHaveInverseName(std::span<const Node> nodes) {
 // as a reference's referenceTypeId or target without a matching Node{...} entry for it compiles
 // fine (NodeId is just data) but fails at runtime the moment a real client tries to read that
 // NodeId's own attributes.
-constexpr bool AllReferencesResolve(std::span<const Node> nodes, std::span<const ReferenceEntry> references) {
+constexpr bool AllReferencesResolve(std::span<const Node> nodes, std::span<const ReferenceEntry> references,
+                                    const CompactNs0 *ns0 = nullptr) {
     auto exists = [&](const NodeId &id) {
         for(const Node &n : nodes)
             if(n.nodeId == id) return true;
-        return false;
+        return ns0 != nullptr && ns0->Find(id) != nullptr;
     };
     for(const ReferenceEntry &ref : references) {
         if(!exists(ref.sourceId) || !exists(ref.referenceTypeId) || !exists(ref.targetId))
             return false;
+    }
+    return true;
+}
+
+// --- With the compact namespace 0 (ns0_compact.hpp) -------------------------------------------
+// Add these to an address space that takes the compact namespace 0 as well:
+//
+//   static_assert(NodesReplaceNs0Consistently(kNodes, &kNs0Full));
+//   static_assert(NoReferenceRepeatsNs0(kReferences, &kNs0Full));
+
+// A Node entry with a namespace-0 NodeId replaces the compact node (a live value): it must be
+// the same node - same NodeClass, BrowseName and (Variables, VariableTypes) DataType - or a
+// client sees two different nodes depending on whether it reads or browses.
+constexpr bool NodesReplaceNs0Consistently(std::span<const Node> nodes, const CompactNs0 *ns0) {
+    for(const Node &n : nodes) {
+        const CompactNode *c = ns0->Find(n.nodeId);
+        if(c == nullptr) continue;
+        const NodeRef compact(ns0, c);
+        if(compact.nodeClass() != n.nodeClass || !(compact.browseName() == n.browseName)) return false;
+        if(HasDataTypeAttribute(n.nodeClass) && compact.dataType() != n.dataType) return false;
+    }
+    return true;
+}
+
+// The compact tables already hold every reference between namespace-0 nodes, in both
+// directions: the same reference as a ReferenceEntry (kBaseReferences joined in by mistake)
+// would be browsed twice.
+constexpr bool NoReferenceRepeatsNs0(std::span<const ReferenceEntry> references, const CompactNs0 *ns0) {
+    for(const ReferenceEntry &ref : references) {
+        if(ns0->Find(ref.sourceId) == nullptr || ns0->Find(ref.targetId) == nullptr) continue;
+        bool repeated = false;
+        ns0->ForEachReference(static_cast<std::uint16_t>(ref.sourceId.numeric), ref.isForward,
+                              [&](const CompactReference &r) {
+                                  const UInt32 other = ref.isForward ? r.target : r.source;
+                                  repeated = repeated || (other == ref.targetId.numeric &&
+                                                          r.type == ref.referenceTypeId.numeric);
+                              });
+        if(repeated) return false;
     }
     return true;
 }
