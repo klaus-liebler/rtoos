@@ -30,7 +30,7 @@ The `KernelConfig` concept rejects invalid values at compile time ([config.hpp](
 
 | Service | Thread | kernel-aware ISR (priority ≥ 5) | zero-latency ISR (priority < 5) |
 |---|---|---|---|
-| `Kernel::notify` / `notify_from_isr` | ✓ | ✓ | ✓ (lock-free) |
+| `Kernel::notify` / `notify_from_isr` | ✓ (kernel lock: readies the waiter at once, switches only if it is more urgent) | ✓ | ✓ (lock-free, the waiter is readied by the next PendSV) |
 | `Kernel::resume` / `resume_from_isr` | ✓ | ✓ | – |
 | `Kernel::defer` / `defer_from_isr` | ✓ | ✓ | ✓ (lock-free) |
 | `Semaphore::take`, `give` / `give_from_isr` | ✓ | give | – |

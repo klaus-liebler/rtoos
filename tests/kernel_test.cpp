@@ -263,17 +263,21 @@ TEST_F(KernelTest, ConcurrentLockFreeNotifiesAreNotLost) {
     start();
     constexpr int producers = 4;
     constexpr int per_producer = 20000;
+    // The lock-free path is notify_from_isr() (interrupts of any priority, concurrent with each
+    // other); notify() from a thread takes the kernel lock and readies the waiter directly.
+    MockPort::isr = true;
     std::vector<std::thread> threads;
     for (int p = 0; p < producers; ++p) {
         threads.emplace_back([&] {
             for (int i = 0; i < per_producer; ++i) {
-                k.notify(a.tcb, 0, 0, NotifyAction::Increment);
+                k.notify_from_isr(a.tcb, 0, 0, NotifyAction::Increment);
             }
         });
     }
     for (auto& t : threads) {
         t.join();
     }
+    MockPort::isr = false;
     EXPECT_EQ(k.notify_wait_begin(0, rtos::no_wait), std::uint32_t{producers * per_producer});
 }
 

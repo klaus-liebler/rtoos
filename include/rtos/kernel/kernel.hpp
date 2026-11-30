@@ -38,9 +38,10 @@
 // Concurrency model
 // -----------------
 // * Kernel data is protected by `Port::lock()` (BASEPRI on Cortex-M).
-// * Task notifications use only atomics; a notifier posts a wake request into a
-//   lock-free bitmap and pends a context switch; the bitmap is drained under the
-//   lock in switch_context()/tick().
+// * Task notifications from interrupts use only atomics; the notifier posts a wake
+//   request into a lock-free bitmap and pends a context switch; the bitmap is drained
+//   under the lock in switch_context()/tick(). From a thread, notify() takes the lock
+//   and readies the waiter at once (no wake request, no PendSV for a less urgent one).
 // * Deferred work items (defer_from_isr) are pushed onto a lock-free list and run
 //   under the lock at the same points. This is how zero-latency interrupts wake
 //   threads blocked on objects (e.g. a pool block freed by a DMA-complete IRQ).
@@ -121,6 +122,23 @@ public:
 
         typename Port::LockState state_;
     };
+
+private:
+    /// Kernel lock for the port's switch and tick handlers. They always run at the
+    /// kernel's own (lowest) priority, so the may_lock() check of Lock - an NVIC
+    /// priority register read in handler mode - is known to pass and is skipped.
+    class HandlerLock {
+    public:
+        HandlerLock() noexcept : state_(Port::lock()) {}
+        ~HandlerLock() { Port::unlock(state_); }
+        HandlerLock(const HandlerLock&) = delete;
+        HandlerLock& operator=(const HandlerLock&) = delete;
+
+    private:
+        typename Port::LockState state_;
+    };
+
+public:
 
     // The ISR paths rely on these being genuinely lock-free (LDREX/STREX on ARMv8-M).
     static_assert(std::atomic<std::uint32_t>::is_always_lock_free);
@@ -223,7 +241,7 @@ public:
     /// thread's stack pointer. Returns the thread to resume.
     Thread& switch_context(void* sp) noexcept {
         contract_assert(started_);
-        Lock lock;
+        HandlerLock lock;
         Thread* prev = current_;
         prev->sp = sp;
         // Software stack check complementing the hardware PSPLIM check (the register
@@ -235,12 +253,14 @@ public:
         if (&next != prev) {
             // Running thread with an active threshold loses the CPU without yielding:
             // remember it so it is resumed before threads it would have blocked.
-            if (prev->state == ThreadState::Ready && prev->threshold < prev->priority &&
+            if (prev->threshold < prev->priority && prev->state == ThreadState::Ready &&
                 ready_.is_front(*prev)) {
                 preempted_[prev->priority] = prev;
                 preempted_map_.set(prev->priority);
             }
-            forget_preempted(next);
+            if (!preempted_map_.empty()) {
+                forget_preempted(next);
+            }
             next.slice_left = next.time_slice;
             if constexpr (CycleCountingPort<Port>) {
                 const std::uint32_t now = Port::cycle_count();
@@ -256,7 +276,7 @@ public:
 
     /// System tick, called from the tick interrupt (kernel priority).
     void tick() noexcept {
-        Lock lock;
+        HandlerLock lock;
         const Tick now = now_.load(std::memory_order_relaxed) + 1;
         now_.store(now, std::memory_order_relaxed);
         if (now == 0) {
@@ -318,23 +338,33 @@ public:
     }  // <- on hardware PendSV runs here, when BASEPRI is restored
 
     // =====================================================================
-    // Task notifications (lock-free)
+    // Task notifications (lock-free from interrupts)
     // =====================================================================
 
     /// Signal `t` on slot `index` from a thread.
     void notify(Thread& t, std::size_t index, std::uint32_t value,
                 NotifyAction action = NotifyAction::SetBits) noexcept {
-                    contract_assert(index < notify_slots);
-                    contract_assert(!Port::in_isr());
-        notify_lock_free(t, index, value, action);
+        contract_assert(index < notify_slots);
+        contract_assert(!Port::in_isr());
+        Lock lock;
+        update_notify_value(t, index, value, action);
+        // Under the lock `waiting` implies WaitingNotify on this slot (notify_wait_begin/end
+        // and the timeout change both under the lock), so the waiter is readied here
+        // directly instead of by a wake request in the next PendSV - and a less urgent
+        // waiter costs no context switch at all.
+        const std::uint8_t prev = t.notify_flags[index].fetch_or(notify_flag::pending, std::memory_order_acq_rel);
+        if ((prev & notify_flag::waiting) != 0 && t.state == ThreadState::WaitingNotify) {
+            make_ready(t);
+            reschedule();
+        }
     }
 
     /// Signal `t` on slot `index` from an interrupt of ANY priority, including
     /// zero-latency interrupts: only atomics, never the kernel lock.
     void notify_from_isr(Thread& t, std::size_t index, std::uint32_t value,
                          NotifyAction action = NotifyAction::SetBits) noexcept {
-                             contract_assert(index < notify_slots);
-                             contract_assert(Port::in_isr());
+        contract_assert(index < notify_slots);
+        contract_assert(Port::in_isr());
         notify_lock_free(t, index, value, action);
     }
 
@@ -353,8 +383,7 @@ public:
         // `waiting` (and posts a wake request) or we see its `pending`.
         const std::uint8_t prev = flags.fetch_or(notify_flag::waiting, std::memory_order_acq_rel);
         if ((prev & notify_flag::pending) != 0) {
-            flags.fetch_and(static_cast<std::uint8_t>(~notify_flag::waiting), std::memory_order_relaxed);
-            return consume(self, index);
+            return clear_and_consume(self, index);
         }
         if (timeout == no_wait) {
             flags.fetch_and(static_cast<std::uint8_t>(~notify_flag::waiting), std::memory_order_relaxed);
@@ -378,10 +407,12 @@ public:
         contract_assert(!Port::in_isr());
         Lock lock;
         Thread& self = *current_;
+        // One read-modify-write clears `waiting` and takes `pending`: a notifier that sets
+        // `pending` after it re-arms the flag, so its update is never lost.
         const std::uint8_t prev = self.notify_flags[index].fetch_and(
-            static_cast<std::uint8_t>(~notify_flag::waiting), std::memory_order_acq_rel);
+            static_cast<std::uint8_t>(~(notify_flag::waiting | notify_flag::pending)), std::memory_order_acq_rel);
         if ((prev & notify_flag::pending) != 0) {
-            return consume(self, index);
+            return self.notify_value[index].exchange(0, std::memory_order_acq_rel);
         }
         return std::nullopt;
     }
@@ -576,11 +607,20 @@ private:
         return *ready_.front(top);
     }
 
-    /// Pend a context switch if the selection changed.
+    /// Pend a context switch if the selection changed. Same answer as `&pick() != current_`
+    /// without the full selection: pick() keeps the current thread exactly in its rule 1
+    /// (rule 2 never yields the current thread - it is removed from preempted_ when it is
+    /// switched in - and rule 3 yields the current thread only where rule 1 already did).
+    /// The switch itself runs pick() again (switch_context).
     void reschedule() noexcept {
-        if (started_ && &pick() != current_) {
-            Port::request_context_switch();
+        if (!started_) {
+            return;
         }
+        const Thread* cur = current_;
+        if (cur->state == ThreadState::Ready && ready_.is_front(*cur) && ready_.highest() >= cur->threshold) {
+            return;
+        }
+        Port::request_context_switch();
     }
 
     void make_ready(Thread& t) noexcept {
@@ -603,7 +643,7 @@ private:
         }
     }
 
-    void notify_lock_free(Thread& t, std::size_t index, std::uint32_t value, NotifyAction action) noexcept {
+    static void update_notify_value(Thread& t, std::size_t index, std::uint32_t value, NotifyAction action) noexcept {
         auto& slot = t.notify_value[index];
         switch (action) {
             case NotifyAction::None: break;
@@ -611,6 +651,10 @@ private:
             case NotifyAction::Increment: slot.fetch_add(1, std::memory_order_relaxed); break;
             case NotifyAction::Overwrite: slot.store(value, std::memory_order_relaxed); break;
         }
+    }
+
+    void notify_lock_free(Thread& t, std::size_t index, std::uint32_t value, NotifyAction action) noexcept {
+        update_notify_value(t, index, value, action);
         // Publish (release) the value update together with the pending flag.
         const std::uint8_t prev =
             t.notify_flags[index].fetch_or(notify_flag::pending, std::memory_order_acq_rel);
@@ -643,6 +687,10 @@ private:
     /// Turn lock-free wake requests posted by notify*() into ready threads.
     void drain_wake_requests() noexcept {
         for (std::size_t w = 0; w < wake_words; ++w) {
+            // A request posted after this load also pends PendSV again: nothing is lost.
+            if (wake_requests_[w].load(std::memory_order_relaxed) == 0) {
+                continue;
+            }
             std::uint32_t bits = wake_requests_[w].exchange(0, std::memory_order_acquire);
             while (bits != 0) {
                 const auto bit = static_cast<std::size_t>(std::countr_zero(bits));
@@ -659,6 +707,9 @@ private:
 
     /// Run deferred work in posting order (lock held).
     void run_deferred() noexcept {
+        if (deferred_.load(std::memory_order_relaxed) == nullptr) {
+            return;  // a later post pends PendSV again
+        }
         Deferred* stack = deferred_.exchange(nullptr, std::memory_order_acquire);
         Deferred* fifo = nullptr;
         while (stack != nullptr) {  // reverse: LIFO stack -> FIFO order
@@ -676,10 +727,11 @@ private:
         }
     }
 
-    static std::uint32_t consume(Thread& t, std::size_t index) noexcept {
-        // Clear `pending` BEFORE taking the value: a concurrent notifier then re-arms
-        // `pending`, so its update is never lost (worst case: a later wake with 0).
-        t.notify_flags[index].fetch_and(static_cast<std::uint8_t>(~notify_flag::pending),
+    /// Clear `waiting` and `pending` in one step, then take the value. Clearing `pending`
+    /// BEFORE taking the value means a concurrent notifier re-arms `pending`, so its update
+    /// is never lost (worst case: a later wake with 0).
+    static std::uint32_t clear_and_consume(Thread& t, std::size_t index) noexcept {
+        t.notify_flags[index].fetch_and(static_cast<std::uint8_t>(~(notify_flag::waiting | notify_flag::pending)),
                                         std::memory_order_acq_rel);
         return t.notify_value[index].exchange(0, std::memory_order_acq_rel);
     }
