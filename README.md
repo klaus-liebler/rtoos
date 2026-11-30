@@ -66,6 +66,7 @@ cmake --preset arm-f103 && cmake --build --preset arm-f103 && ctest --preset arm
 | [Security](docs/security.md) | certificates and CA, TLS, OPC UA trust, ARP hardening |
 | [Testing](docs/testing.md) | host tests, fuzzing, QEMU, Renode, network test |
 | [Design decisions](docs/decisions.md) | decisions backed by measurements (zero-copy TLS, memory pool) |
+| [Performance](docs/performance.md) | rtoos against FreeRTOS, open62541, lwIP, TinyUSB on real hardware: where the cycles go, TCP interfaces, Ethernet throughput, STM32H743 pitfalls |
 
 Rules for contributors (compiler, language standard, workarounds) are in [CLAUDE.md](CLAUDE.md).
 

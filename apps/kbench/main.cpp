@@ -30,10 +30,9 @@
 #include "board/fcu.hpp"
 #include "rtos/modbus/modbus.hpp"
 #include "rtos/modbus/register_bank.hpp"
-#include "rtos/port/cm33/port.hpp"
+#include "board/chip.hpp"
 #include "rtos/port/cortex_m/cycle_counter.hpp"
 #include "rtos/port/cortex_m/registers.hpp"
-#include "rtos/port/stm32h5/chip.hpp"
 #include "rtos/rtos.hpp"
 
 namespace {
@@ -46,18 +45,18 @@ struct Config : rtos::DefaultConfig {
     static constexpr std::size_t notify_slots = 1;
     static constexpr bool run_statistics = RTOS_KBENCH_RUN_STATISTICS;
 };
-using Port = rtos::port::cm33::Cm33Port;
+using Port = board::Port;
 using Kernel = rtos::Kernel<Port, Config>;
 
 }  // namespace
 
 Kernel kernel;
-RTOS_CM33_BIND_KERNEL(kernel)
+RTOS_BOARD_BIND_KERNEL(kernel)
 
 namespace {
 
 namespace cortex_m = rtos::port::cortex_m;
-namespace h5 = rtos::port::stm32h5;
+namespace chip = board::chip;  // STM32H563 or STM32H743
 using cortex_m::CycleCounter;
 using rtos::NotifyAction;
 using rtos::wait_forever;
@@ -183,8 +182,8 @@ void isr_waiter(void*) {
         wake.add(CycleCounter::now() - t_start);
     }
 }
-constexpr unsigned irq_kernel_aware = static_cast<unsigned>(h5::Irq::TIM2);
-constexpr unsigned irq_zero_latency = static_cast<unsigned>(h5::Irq::TIM3);
+constexpr unsigned irq_kernel_aware = static_cast<unsigned>(chip::Irq::TIM2);
+constexpr unsigned irq_zero_latency = static_cast<unsigned>(chip::Irq::TIM3);
 
 // (e) pool
 struct Block {
@@ -204,6 +203,9 @@ void run_isr_case(const char* name_entry, const char* name_thread, unsigned irq,
     for (std::uint32_t i = 0; i < runs; ++i) {
         t_start = CycleCounter::now();
         cortex_m::nvic::pend(irq);  // handler, then the waiter, then back here
+        // the pend is a buffered store: without the barriers the Cortex-M7 takes the IRQ only
+        // instructions later (measured: ~1100 cycles on average), the Cortex-M33 at once
+        __asm volatile("dsb \n isb" ::: "memory");
     }
     print_row(name_entry, isr_entry);
     print_row(name_thread, wake);
@@ -322,6 +324,10 @@ void runner_main(void*) {
 
 }  // namespace
 
+/// Runs right after board::init(): performance_comparisons links a strong definition that turns
+/// the Cortex-M7 caches off for the cache-less measurement.
+extern "C" [[gnu::weak]] void kbench_after_board_init() noexcept {}
+
 extern "C" {
 void TIM2_IRQHandler() noexcept {
     t_isr = CycleCounter::now();
@@ -337,8 +343,11 @@ void TIM3_IRQHandler() noexcept {
 
 int main() {
     board::init();
+    kbench_after_board_init();
     CycleCounter::enable();
-    board::print("\nrtoos kbench - kernel service latencies (STM32H563 / Factory Control Unit)\n");
+    board::print("\nrtoos kbench - kernel service latencies (");
+    board::print(board::mcu_name);
+    board::print(" / Factory Control Unit)\n");
     Port::configure(board::sysclk_hz, 1000);
     runner = &spawn("runner", &runner_main, prio_runner);
     kernel.start();

@@ -67,4 +67,4 @@ The `KernelConfig` concept rejects invalid values at compile time ([config.hpp](
 
 ## Measurements against FreeRTOS
 
-[performance_comparisons](../performance_comparisons/README.md) runs `kbench` and the Thread-Metric suite on rtoos and on FreeRTOS on the same chip, compiler and flags, and explains where the differences come from.
+[performance_comparisons](../performance_comparisons/README.md) runs `kbench` and the Thread-Metric suite on rtoos and on FreeRTOS on the same chip, compiler and flags (on a NUCLEO-H743ZI). Where the cycles of a wake-up path go - the lock-free interrupt notification, run statistics, preemption threshold, contracts, two-phase waits, DMB barriers - and which of them are by design: [Performance](performance.md#kernel-latency-where-the-cycles-go).

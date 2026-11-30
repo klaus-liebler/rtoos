@@ -95,6 +95,55 @@
       }
     },
     {
+      "name": "perfcmp",
+      "inherits": "arm",
+      "displayName": "STM32H563: rtoos against FreeRTOS, open62541, ... (performance_comparisons)",
+      "binaryDir": "${sourceDir}/build/perfcmp",
+      "cacheVariables": {
+        "RTOS_PERFCMP": "ON"
+      }
+    },
+    {
+      "name": "perfcmp-h743",
+      "inherits": "arm-h743",
+      "displayName": "STM32H743 kernel comparisons on a NUCLEO-H743ZI (HSI clock), caches on",
+      "binaryDir": "${sourceDir}/build/perfcmp-h743",
+      "cacheVariables": {
+        "RTOS_PERFCMP": "ON",
+        "RTOS_FCU_REV3_ON_NUCLEO": "ON",
+        "RTOS_STM32H743_PACKAGE": "LQFP144"
+      }
+    },
+    {
+      "name": "perfcmp-h743-nocache",
+      "inherits": "perfcmp-h743",
+      "displayName": "STM32H743 kernel comparisons on a NUCLEO-H743ZI, I- and D-cache off",
+      "binaryDir": "${sourceDir}/build/perfcmp-h743-nocache",
+      "cacheVariables": {
+        "RTOS_PERFCMP_CACHES_OFF": "ON"
+      }
+    },
+    {
+      "name": "perfcmp-h743-lean",
+      "inherits": "perfcmp-h743",
+      "displayName": "STM32H743 kernel comparisons on a NUCLEO-H743ZI, rtoos without contracts and run statistics",
+      "binaryDir": "${sourceDir}/build/perfcmp-h743-lean",
+      "cacheVariables": {
+        "RTOS_PERFCMP_LEAN": "ON",
+        "RTOS_CONTRACT_SEMANTIC": "ignore"
+      }
+    },
+    {
+      "name": "perfcmp-lean",
+      "inherits": "perfcmp",
+      "displayName": "perfcmp with rtoos reduced to the FreeRTOS feature set (no contracts, no run statistics)",
+      "binaryDir": "${sourceDir}/build/perfcmp-lean",
+      "cacheVariables": {
+        "RTOS_PERFCMP_LEAN": "ON",
+        "RTOS_CONTRACT_SEMANTIC": "ignore"
+      }
+    },
+    {
       "name": "board",
       "inherits": "arm-base",
       "displayName": "STM32H563 firmware for the real Factory Control Unit (real network)",
@@ -171,6 +220,26 @@
     {
       "name": "arm",
       "configurePreset": "arm"
+    },
+    {
+      "name": "perfcmp",
+      "configurePreset": "perfcmp"
+    },
+    {
+      "name": "perfcmp-lean",
+      "configurePreset": "perfcmp-lean"
+    },
+    {
+      "name": "perfcmp-h743",
+      "configurePreset": "perfcmp-h743"
+    },
+    {
+      "name": "perfcmp-h743-nocache",
+      "configurePreset": "perfcmp-h743-nocache"
+    },
+    {
+      "name": "perfcmp-h743-lean",
+      "configurePreset": "perfcmp-h743-lean"
     },
     {
       "name": "board",
